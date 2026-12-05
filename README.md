@@ -1,56 +1,66 @@
 # Just a txt
 
-Editor minimale per macOS che vive nella menu bar. Ogni finestra è un file `.txt` nella cartella `justatxt` (al primo avvio l'app chiede dove crearla, proponendo iCloud Drive, Google Drive e Dropbox se presenti, così i file si sincronizzano tra più Mac; modificabile poi dalla menu bar), scritto in Markdown standard:
+A minimal editor for macOS that lives in the menu bar. Each window is a `.txt` file in the `justatxt` folder, written in standard Markdown:
 
 ```
-# Gruppo
-- [ ] da fare
-- [x] fatto
-- [ ] leggere [articolo](https://example.com)
-- [ ] item su più righe
-  seconda riga (⇧ Invio)
+# Group
+- [ ] to do
+- [x] done
+- [ ] read [article](https://example.com)
+- [ ] item on several lines
+  second line (⇧ Enter)
 ```
 
-## Comandi
+On first launch the app asks where to create the `justatxt` folder, offering iCloud Drive, Google Drive and Dropbox when they are installed, so your files sync across Macs. You can change it later from the menu bar.
+
+## Commands
 
 ```bash
 npm install
-npm run dev      # app in sviluppo (il renderer si apre anche su http://localhost:5173 con dati finti)
-npm test         # test della logica (parsing, spostamenti)
-npm run dist     # crea dist/Just-a-txt-mac.dmg (universale) senza firma
-npm run release  # firma, notarizza e carica una release bozza su GitHub
+npm run dev      # the app in development (the renderer also opens at http://localhost:5173 with fake data)
+npm test         # tests for the logic (parsing, moves, cloud folder detection)
+npm run dist     # builds dist/Just-a-txt-mac.dmg (universal), unsigned
+npm run release  # signs, notarizes and uploads a draft release to GitHub
 ```
 
-## Scorciatoie e interazioni
+To try a first launch without touching your real settings, point the app at an empty folder:
+
+```bash
+JUSTATXT_USER_DATA=/tmp/justatxt-test npm run dev
+```
+
+## Shortcuts and interactions
 
 | | |
 |---|---|
-| `#` a inizio riga | nuovo gruppo (lo spazio dopo `#` si aggiunge da solo) |
-| `[] ` a inizio riga | nuovo item |
-| Invio su un item o un titolo | nuovo item (su item vuoto: riga vuota); altrove va a capo normalmente |
-| ⇧ Invio | a capo dentro lo stesso item (riga indentata di 2 spazi) |
-| `# ` su un item vuoto | lo trasforma in gruppo |
-| Backspace a inizio item | toglie la checkbox |
-| ⌘↵ | spunta l'item (o trasforma la riga in item) |
-| ⌘↑ / ⌘↓ (o ⌥↑ / ⌥↓) | sposta item; sul titolo sposta l'intero gruppo |
-| Maniglia a sinistra (hover) | drag & drop di item e gruppi |
-| Seleziona parola + ⌘V di un URL | diventa link; ⌘-clic per aprirlo |
-| ⌘N | nuovo file (`YYYY-MM-DD_HHmm.txt`) |
-| Clic sul titolo | rinomina il file |
-| Icona ☑ in alto a destra | mostra/nasconde i completati |
+| `#` at the start of a line | new group (the space after `#` is added for you) |
+| `[] ` at the start of a line | new item |
+| Enter on an item or a title | new item (on an empty item: an empty line); elsewhere it is a normal line break |
+| ⇧ Enter | new line inside the same item (indented by 2 spaces) |
+| `# ` on an empty item | turns it into a group |
+| Backspace at the start of an item | removes the checkbox |
+| ⌘↵ | checks the item (or turns the line into an item) |
+| ⌘↑ / ⌘↓ (or ⌥↑ / ⌥↓) | moves the item; on a title, moves the whole group |
+| Handle on the left (hover) | drag and drop items and groups |
+| Select a word + ⌘V a URL | becomes a link; ⌘-click to open it |
+| ⌘N | new file (`YYYY-MM-DD_HHmm.txt`) |
+| Click the title | renames the file |
+| ☑ icon at the top right | shows/hides completed items |
 
-Chiudere una finestra salva; un file vuoto alla chiusura viene eliminato. L'elenco dei file, "Folder → Change folder…" (sceglie dove creare la cartella `justatxt`, con l'opzione di spostarci i file esistenti) e "Open at login" sono nell'icona della menu bar.
+Closing a window saves it; a file that is empty when closed is deleted. The list of files, "Folder → Change folder…" (chooses where the `justatxt` folder is created, with the option to move the existing files there) and "Open at login" are in the menu bar icon.
 
-## Struttura
+## Structure
 
-- `src/main` — processo Electron: file su disco, finestre (con una finestra pre-caricata per l'apertura istantanea), tray, watcher delle modifiche esterne.
-- `src/preload` — bridge IPC.
-- `src/renderer/src/editor` — CodeMirror 6: `model.ts` (logica pura, testata), `decorations.ts` (resa), `commands.ts` (tastiera, incolla), `dragdrop.ts`.
+- `src/main` — the Electron process: files on disk, windows (with one pre-loaded window so files open instantly), tray, the watcher for external changes, cloud folder detection and the first-launch screen.
+- `src/preload` — the IPC bridges.
+- `src/renderer/src/editor` — CodeMirror 6: `model.ts` (pure logic, tested), `decorations.ts` (rendering), `commands.ts` (keyboard, paste), `dragdrop.ts`.
+- `src/renderer/onboarding.html` — the first-launch screen and the "can't open the folder" screen.
+- `site` — the demo website, published at justatxt.com.
 
-## Rilasciare una nuova versione
+## Releasing a new version
 
-1. Aumenta `version` in `package.json` (es. `0.2.0`).
-2. `npm run release` — firma con il certificato Developer ID, notarizza (profilo `justatxtnotarytool` di `notarytool`) e carica DMG, zip e `latest-mac.yml` in una **release bozza** su GitHub.
-3. Su GitHub controlla la bozza e pubblicala.
+1. Bump `version` in `package.json` (e.g. `0.2.0`).
+2. `npm run release` — signs with the Developer ID certificate, notarizes (the `justatxtnotarytool` profile of `notarytool`) and uploads the DMG, the zip and `latest-mac.yml` to a **draft release** on GitHub.
+3. On GitHub, check the draft and publish it.
 
-Le app installate controllano gli aggiornamenti all'avvio e ogni 6 ore, li scaricano in background e li installano alla chiusura (o subito da "Restart to update" nel menu). Il sito scarica sempre `releases/latest/download/Just-a-txt-mac.dmg`.
+Installed apps check for updates at launch and every 6 hours, download them in the background and install them on quit (or right away from "Restart to update" in the menu). The website always downloads `releases/latest/download/Just-a-txt-mac.dmg`.

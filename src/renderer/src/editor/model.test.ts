@@ -6,16 +6,16 @@ const text = (ls: string[]) => ls.join('\n')
 
 describe('classify', () => {
   it('recognises groups, tasks, text', () => {
-    expect(classify('# Lavoro').kind).toBe('group')
-    expect(classify('#Titolo')).toMatchObject({ kind: 'group', prefixLen: 1 })
+    expect(classify('# Work').kind).toBe('group')
+    expect(classify('#Title')).toMatchObject({ kind: 'group', prefixLen: 1 })
     expect(classify('#')).toMatchObject({ kind: 'group', prefixLen: 1 })
-    expect(classify('####### troppi').kind).toBe('text')
+    expect(classify('####### too many').kind).toBe('text')
     expect(classify('- [ ] a')).toMatchObject({ kind: 'task', done: false, prefixLen: 6 })
     expect(classify('- [x] a')).toMatchObject({ kind: 'task', done: true })
     expect(classify('[] a')).toMatchObject({ kind: 'task', prefixLen: 3 })
     expect(classify('[ ] a').kind).toBe('task')
     expect(classify('- [ ]').kind).toBe('task')
-    expect(classify('[link](http://x.y) dopo').kind).toBe('text')
+    expect(classify('[link](http://x.y) after').kind).toBe('text')
     expect(classify('[x](http://x.y)').kind).toBe('text')
     expect(classify('   ').kind).toBe('blank')
   })
@@ -32,9 +32,9 @@ describe('toggleTask', () => {
 
 describe('links', () => {
   it('finds markdown and bare links', () => {
-    const l = findLinks('leggi [articolo](https://a.com/x) e https://b.com.')
+    const l = findLinks('read [article](https://a.com/x) and https://b.com.')
     expect(l.map((x) => x.url)).toEqual(['https://a.com/x', 'https://b.com'])
-    expect(l[0]).toMatchObject({ from: 6, labelFrom: 7, labelTo: 15, markdown: true })
+    expect(l[0]).toMatchObject({ from: 5, labelFrom: 6, labelTo: 13, markdown: true })
   })
   it('isUrl', () => {
     expect(isUrl('https://x.com/a?b=1')).toBe(true)
@@ -105,37 +105,37 @@ describe('groups', () => {
 
 describe('continuation lines', () => {
   const C = `# A
-- [ ] uno
-  seconda riga
-  terza riga
-- [ ] due
-  testo libero indentato? no: continua due
+- [ ] one
+  second line
+  third line
+- [ ] two
+  indented free text? no: it continues two
 
-nota`
+note`
   it('detects owners', () => {
     expect(owners(doc(C))).toEqual([-1, -1, 1, 1, -1, 4, -1, -1])
-    expect(owners(doc('- [ ] a\nnon indentata'))).toEqual([-1, -1])
+    expect(owners(doc('- [ ] a\nnot indented'))).toEqual([-1, -1])
   })
   it('moves a multi-line item as a block', () => {
     const r = moveItem(doc(C), 4, -1)!
     expect(text(r.lines).split('\n').slice(0, 6)).toEqual([
       '# A',
-      '- [ ] due',
-      '  testo libero indentato? no: continua due',
-      '- [ ] uno',
-      '  seconda riga',
-      '  terza riga'
+      '- [ ] two',
+      '  indented free text? no: it continues two',
+      '- [ ] one',
+      '  second line',
+      '  third line'
     ])
     expect(r.index).toBe(1)
   })
   it('moving from a continuation line moves the whole item and keeps the cursor line', () => {
     const r = moveItem(doc(C), 3, 1)!
     expect(text(r.lines).split('\n').slice(1, 6)).toEqual([
-      '- [ ] due',
-      '  testo libero indentato? no: continua due',
-      '- [ ] uno',
-      '  seconda riga',
-      '  terza riga'
+      '- [ ] two',
+      '  indented free text? no: it continues two',
+      '- [ ] one',
+      '  second line',
+      '  third line'
     ])
     expect(r.index).toBe(5)
   })

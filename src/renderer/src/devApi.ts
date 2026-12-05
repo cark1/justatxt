@@ -1,14 +1,14 @@
 import type { Api, Cmd } from '../../preload'
 
 /** In-browser stand-in for the Electron bridge, so the editor can be previewed with `npm run dev` in a browser. */
-const SAMPLE = `# Lavoro
-- [ ] preparare la demo
-- [x] rispondere a Marco
-- [ ] leggere [articolo](https://example.com)
+const SAMPLE = `# Work
+- [ ] prepare the demo
+- [x] reply to Marco
+- [ ] read [article](https://example.com)
 
-# Casa
-- [ ] comprare il latte
-- [ ] chiamare l'idraulico
+# Home
+- [ ] buy milk
+- [ ] call the plumber
 `
 
 export function devApi(): Api {
