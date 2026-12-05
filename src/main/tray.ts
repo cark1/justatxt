@@ -88,7 +88,7 @@ function shortcutsMenu(): MenuItemConstructorOptions[] {
     head('Keys'),
     key('New item (on an item or title)', 'Enter'),
     key('New line inside an item', 'Shift+Enter'),
-    key('Check / uncheck item', 'CmdOrCtrl+Enter'),
+    key('Check item (it leaves the file)', 'CmdOrCtrl+Enter'),
     key('Move item or group up', 'CmdOrCtrl+Up'),
     key('Move item or group down', 'CmdOrCtrl+Down'),
     key('Undo', 'CmdOrCtrl+Z'),

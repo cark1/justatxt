@@ -59,41 +59,25 @@ const defaults = (): DemoFile[] => [
   { id: 'website', name: 'Website', content: WEBSITE }
 ]
 
-const FILES_STORE = 'justatxt-demo-files-v7' // bump when the default files change
-const TRASH_STORE = 'justatxt-demo-trash-v7'
-
-const read = (k: string) => {
-  try {
-    return localStorage.getItem(k)
-  } catch {
-    return null
-  }
-}
+// Nothing the visitor does is kept: a refresh puts the demo back as it was. Only the light/dark
+// choice is remembered.
 const write = (k: string, v: string | null) => {
   try {
     if (v === null) localStorage.removeItem(k)
     else localStorage.setItem(k, v)
   } catch {}
 }
+// earlier versions of the demo saved its state: leave nothing of it behind
+try {
+  for (const k of Object.keys(localStorage))
+    if (k.startsWith('justatxt-demo-') && k !== 'justatxt-demo-theme') localStorage.removeItem(k)
+} catch {}
 
-let files: DemoFile[] = (() => {
-  try {
-    const saved = JSON.parse(read(FILES_STORE) ?? 'null')
-    if (Array.isArray(saved) && saved.length) return saved
-  } catch {}
-  return defaults()
-})()
-let trash: DemoFile[] = (() => {
-  try {
-    const saved = JSON.parse(read(TRASH_STORE) ?? 'null')
-    if (Array.isArray(saved)) return saved
-  } catch {}
-  return []
-})()
-const saveFiles = () => {
-  write(FILES_STORE, JSON.stringify(files))
-  write(TRASH_STORE, JSON.stringify(trash))
-}
+let files: DemoFile[] = defaults()
+let trash: DemoFile[] = []
+
+/** The justatxt folder itself can be dragged to the Trash, with everything in it. */
+let folderTrashed = false
 
 const desktop = document.getElementById('desktop')!
 const isWide = () => matchMedia('(min-width: 900px)').matches
@@ -286,7 +270,6 @@ function openAppWindow(file: DemoFile): AppWin {
     editor: createEditor(el.querySelector<HTMLElement>('.editor')!, {
       onChange: () => {
         file.content = w.editor.text()
-        saveFiles()
         if (rawFile === file && document.activeElement !== rawBody) rawBody.value = file.content
       },
       newFile: () => newDemoFile(),
@@ -320,7 +303,6 @@ function openAppWindow(file: DemoFile): AppWin {
     const v = titleInput.value.trim()
     if (v && v !== file.name) {
       file.name = v
-      saveFiles()
       setWinTitle(w)
       if (rawFile === file) rawTitle.textContent = `${v}.txt`
       renderFileLists()
@@ -371,7 +353,6 @@ function closeAppWindow(w: AppWin) {
   // like the app: closing an empty file deletes it
   if (!w.file.content.trim() && files.includes(w.file)) {
     files = files.filter((f) => f !== w.file)
-    saveFiles()
   }
   const front = [...openWins.values()].sort((x, y) => +y.el.style.zIndex - +x.el.style.zIndex)[0]
   document.title = front ? `${front.file.name} — Just a txt` : 'Just a txt — todo lists in plain text'
@@ -409,7 +390,7 @@ function renderFileLists() {
   renderDesktopFiles()
   // like the real menu bar menu: the files in the justatxt folder, checked when open
   trayFiles.replaceChildren(
-    ...files.filter(inFolder).map((f) => {
+    ...(folderTrashed ? [] : files.filter(inFolder)).map((f) => {
       const b = document.createElement('button')
       b.setAttribute('role', 'menuitemcheckbox')
       b.setAttribute('aria-checked', String(openWins.has(f.id)))
@@ -441,7 +422,6 @@ function openRaw(f: DemoFile) {
 rawBody.addEventListener('input', () => {
   if (!rawFile) return
   rawFile.content = rawBody.value
-  saveFiles()
   openWins.get(rawFile.id)?.editor.replaceExternal(rawBody.value)
 })
 
@@ -453,6 +433,7 @@ document.getElementById('textedit-close')!.addEventListener('click', () => {
 
 const folderIcon = document.getElementById('folder')!
 const showFolder = () => {
+  restoreFolder()
   folderIcon.classList.add('is-selected')
   finder.hidden = false
   raise(finder)
@@ -481,7 +462,6 @@ function dropOnDesktop(f: DemoFile, e: PointerEvent) {
   if (!hit(desktop, e)) return
   f.desk = clampToDesktop(e.clientX - d.left - 48, e.clientY - d.top - 30)
   closeFileWindows(f)
-  saveFiles()
   renderFileLists()
 }
 
@@ -538,7 +518,6 @@ function renderDesktopFiles() {
             const t = targets().find((t) => hit(t.el, e))
             if (t) t.drop(f)
             else if (isWide()) f.desk = { x: parseFloat(b.style.left), y: parseFloat(b.style.top) }
-            saveFiles()
             renderFileLists()
           }
         })
@@ -569,7 +548,6 @@ function moveToTrash(f: DemoFile) {
   files = files.filter((x) => x !== f)
   delete f.desk
   trash.push(f)
-  saveFiles()
   renderFileLists()
   renderTrash()
   trashIcon.classList.remove('bump')
@@ -577,18 +555,51 @@ function moveToTrash(f: DemoFile) {
   trashIcon.classList.add('bump')
 }
 
+/** The whole folder goes to the Trash: its lists close and leave the menu bar until it is back. */
+function trashFolder() {
+  folderTrashed = true
+  files.filter(inFolder).forEach(closeFileWindows)
+  finder.hidden = true
+  folderIcon.classList.remove('is-selected')
+  folderIcon.hidden = true
+  renderFileLists()
+  renderTrash()
+  trashIcon.classList.remove('bump')
+  void trashIcon.offsetWidth
+  trashIcon.classList.add('bump')
+}
+
+function restoreFolder() {
+  if (!folderTrashed) return
+  folderTrashed = false
+  folderIcon.hidden = false
+  renderFileLists()
+  renderTrash()
+}
+
 function putBack(f: DemoFile) {
+  restoreFolder()
   trash = trash.filter((x) => x !== f)
   delete f.desk
   files.push(f)
-  saveFiles()
   renderFileLists()
   renderTrash()
 }
 
 function renderTrash() {
-  trashIcon.classList.toggle('is-full', trash.length > 0)
+  const full = trash.length > 0 || folderTrashed
+  trashIcon.classList.toggle('is-full', full)
+  const folderItem: HTMLElement[] = []
+  if (folderTrashed) {
+    const b = document.createElement('button')
+    b.className = 'file'
+    b.title = 'Put back'
+    b.innerHTML = `${folderIcon.querySelector('svg')!.outerHTML}<span>justatxt</span>`
+    b.addEventListener('click', restoreFolder)
+    folderItem.push(b)
+  }
   trashGrid.replaceChildren(
+    ...folderItem,
     ...trash.map((f) => {
       const b = document.createElement('button')
       b.className = 'file'
@@ -612,8 +623,8 @@ function renderTrash() {
       return b
     })
   )
-  trashHint.textContent = trash.length ? 'Click a file to put it back.' : 'The Trash is empty.'
-  ;(document.getElementById('trash-empty') as HTMLButtonElement).disabled = !trash.length
+  trashHint.textContent = full ? 'Click an item to put it back.' : 'The Trash is empty.'
+  ;(document.getElementById('trash-empty') as HTMLButtonElement).disabled = !full
 }
 
 trashIcon.addEventListener('click', (e) => {
@@ -625,20 +636,17 @@ trashIcon.addEventListener('click', (e) => {
 document.getElementById('trash-close')!.addEventListener('click', () => (trashWin.hidden = true))
 document.getElementById('trash-empty')!.addEventListener('click', () => {
   trash = []
-  saveFiles()
+  if (folderTrashed) {
+    // the lists in the folder are gone with it; like the app, the demo makes a new empty folder
+    files = files.filter((f) => f.desk)
+    folderTrashed = false
+    folderIcon.hidden = false
+    renderFileLists()
+  }
   renderTrash()
 })
 
-// ---------- desktop icons: drag them anywhere on the desktop (positions are remembered) ----------
-
-const ICONS_STORE = 'justatxt-demo-icons'
-const iconPos: Record<string, { x: number; y: number }> = (() => {
-  try {
-    return JSON.parse(read(ICONS_STORE) ?? '{}') ?? {}
-  } catch {
-    return {}
-  }
-})()
+// ---------- desktop icons: drag them anywhere on the desktop ----------
 
 function placeIcon(icon: HTMLElement, x: number, y: number) {
   const d = desktop.getBoundingClientRect()
@@ -654,12 +662,15 @@ function placeIcon(icon: HTMLElement, x: number, y: number) {
 }
 
 for (const icon of [folderIcon, trashIcon]) {
-  const saved = iconPos[icon.id]
-  if (saved && isWide()) placeIcon(icon, saved.x, saved.y)
   let grab = { x: 0, y: 0 }
   // on a phone the icons keep their place in the page and are moved from there
   let shift = { x: 0, y: 0 }
   let home = { left: 0, top: 0 }
+  // where the icon was when the drag began: the folder goes back there if it is dropped on the Trash
+  let before = { left: '', top: '', right: '', bottom: '', translate: '', shift }
+  let over: HTMLElement | null = null
+  const trashUnder = (e: PointerEvent) =>
+    icon === folderIcon ? ([trashIcon, trashWin].find((t) => hit(t, e)) ?? null) : null
   matchMedia('(min-width: 900px)').addEventListener('change', () => {
     shift = { x: 0, y: 0 }
     icon.style.translate = ''
@@ -669,10 +680,18 @@ for (const icon of [folderIcon, trashIcon]) {
       const r = icon.getBoundingClientRect()
       grab = { x: e.clientX - r.left, y: e.clientY - r.top }
       home = { left: r.left - shift.x, top: r.top - shift.y }
+      const st = icon.style
+      before = { left: st.left, top: st.top, right: st.right, bottom: st.bottom, translate: st.translate, shift }
       icon.classList.add('is-selected')
     },
     move: (e) => {
       const d = desktop.getBoundingClientRect()
+      const t = trashUnder(e)
+      if (t !== over) {
+        over?.classList.remove('drop-target')
+        t?.classList.add('drop-target')
+        over = t
+      }
       if (!isWide()) {
         const x = Math.min(Math.max(e.clientX - grab.x, d.left), d.right - icon.offsetWidth)
         const y = Math.min(Math.max(e.clientY - grab.y, d.top), d.bottom - icon.offsetHeight)
@@ -682,10 +701,15 @@ for (const icon of [folderIcon, trashIcon]) {
       }
       placeIcon(icon, e.clientX - d.left - grab.x, e.clientY - d.top - grab.y)
     },
-    end: () => {
-      if (!isWide()) return
-      iconPos[icon.id] = { x: parseFloat(icon.style.left), y: parseFloat(icon.style.top) }
-      write(ICONS_STORE, JSON.stringify(iconPos))
+    end: (e) => {
+      over?.classList.remove('drop-target')
+      over = null
+      if (trashUnder(e)) {
+        const { shift: was, ...style } = before
+        Object.assign(icon.style, style)
+        shift = was
+        trashFolder()
+      }
     }
   })
 }
@@ -697,6 +721,7 @@ desktopWindow(rawWin, rawWin.querySelector('.finder-bar')!)
 // ---------- New file (works in the demo too) and the "it's a demo" notice ----------
 
 function newDemoFile() {
+  restoreFolder() // like the app: a new list needs its folder
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
   const base = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`
@@ -704,7 +729,6 @@ function newDemoFile() {
   for (let i = 2; files.some((f) => f.name === name); i++) name = `${base}-${i}`
   const f: DemoFile = { id: `f${Date.now()}`, name, content: '' }
   files.push(f)
-  saveFiles()
   const w = openAppWindow(f)
   w.editor.view.focus()
   reveal(w.el)
@@ -763,25 +787,6 @@ trayMenu.addEventListener('click', (e) => {
   if (action === 'new-file') newDemoFile()
   if (action === 'demo') showDemoNotice()
   if (action === 'open-folder') showFolder()
-  if (action === 'reset') {
-    write(FILES_STORE, null)
-    write(TRASH_STORE, null)
-    write(ICONS_STORE, null)
-    write(HINT_STORE, null)
-    hint.hidden = false
-    hint.classList.remove('is-gone')
-    for (const icon of [folderIcon, trashIcon]) {
-      icon.style.left = icon.style.top = icon.style.right = icon.style.bottom = ''
-      delete iconPos[icon.id]
-    }
-    trash = []
-    renderTrash()
-    ;[...openWins.values()].forEach(closeAppWindow)
-    rawWin.hidden = true
-    rawFile = null
-    files = defaults()
-    openAppWindow(files[0])
-  }
 })
 
 // ---------- appearance: light / dark toggle in the menu bar ----------
@@ -810,7 +815,6 @@ syncAppearance()
 
 // ---------- make the [✓] icon discoverable ----------
 
-const HINT_STORE = 'justatxt-demo-tray-seen'
 const hint = document.getElementById('hint-arrow')!
 
 /** Keep the drawn arrow's tip right under the icon, whatever the layout. */
@@ -819,7 +823,6 @@ function placeHint() {
   hint.style.left = `${r.left + r.width / 2 - hint.offsetWidth + 10}px`
   hint.style.top = `${r.bottom + 2}px`
 }
-if (read(HINT_STORE)) hint.hidden = true
 placeHint()
 addEventListener('resize', placeHint)
 document.fonts?.ready.then(placeHint)
@@ -827,7 +830,6 @@ document.fonts?.ready.then(placeHint)
 // once the menu has been opened, the hint has done its job
 trayBtn.addEventListener('click', () => {
   hint.classList.add('is-gone')
-  write(HINT_STORE, '1')
 })
 
 // clicking anything else in the menu bar makes the icon wiggle: "it's me you want"
@@ -855,7 +857,7 @@ setInterval(tick, 20_000)
 
 // start like the app after install: the welcome file is open
 renderTrash()
-if (files[0]) openAppWindow(files[0])
+openAppWindow(files[0])
 
 // everything is styled and placed: show the page
 document.body.classList.add('ready')

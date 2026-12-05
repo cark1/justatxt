@@ -93,19 +93,16 @@
             <div class="menu-label">Keys</div>
             <div class="menu-info"><span>New item (on an item or title)</span><kbd>↩</kbd></div>
             <div class="menu-info"><span>New line inside an item</span><kbd>⇧↩</kbd></div>
-            <div class="menu-info"><span>Check / uncheck item</span><kbd>⌘↩</kbd></div>
+            <div class="menu-info"><span>Check item (it leaves the file)</span><kbd>⌘↩</kbd></div>
             <div class="menu-info"><span>Move item or group up</span><kbd>⌘↑</kbd></div>
             <div class="menu-info"><span>Move item or group down</span><kbd>⌘↓</kbd></div>
             <div class="menu-info"><span>Undo</span><kbd>⌘Z</kbd></div>
+            <div class="menu-info"><span>Show or hide documents, from any app</span><kbd>⌥⇧T</kbd></div>
             <div class="menu-info"><span>New file</span><kbd>⌘N</kbd></div>
             <div class="menu-info"><span>Close window</span><kbd>⌘W</kbd></div>
           </div>
         </div>
         <button role="menuitemcheckbox" data-action="demo" aria-checked="true"><span class="check">✓</span>Open at login</button>
-        <hr />
-        <a role="menuitem" href="https://github.com/cark1/justatxt/releases/latest/download/Just-a-txt-mac-arm64.dmg">Download for Mac</a>
-        <a role="menuitem" href="https://github.com/cark1/justatxt">View on GitHub</a>
-        <button role="menuitem" data-action="reset">Reset the demo files</button>
         <hr />
         <a role="menuitem" href="mailto:simonecarcone@gmail.com?subject=Just%20a%20txt%20feedback">Give feedback…</a>
         <hr />
@@ -177,7 +174,7 @@
           <button id="trash-empty" class="bar-btn">Empty</button>
         </header>
         <div id="trash-grid" class="finder-grid"></div>
-        <p class="finder-hint" id="trash-hint">Click a file to put it back.</p>
+        <p class="finder-hint" id="trash-hint">Click an item to put it back.</p>
       </div>
 
       <div id="textedit" class="textedit" hidden>
@@ -190,7 +187,7 @@
 
       <section class="intro">
         <h1>Just a txt</h1>
-        <p class="tagline">Grouped todo lists in plain&nbsp;.txt files. A&nbsp;tiny menu bar app for&nbsp;macOS.</p>
+        <p class="tagline">Grouped todo lists in plain&nbsp;.txt files.</p>
         <div class="cta">
           <a class="btn primary" href="https://github.com/cark1/justatxt/releases/latest/download/Just-a-txt-mac-arm64.dmg">Download for Mac</a>
           <a class="btn" href="https://github.com/cark1/justatxt">GitHub</a>
