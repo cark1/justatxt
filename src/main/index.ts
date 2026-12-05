@@ -1,8 +1,8 @@
 import { app, Menu } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
-import { ensureDir, loadSettings } from './files'
-import { focusOnboarding, runOnboarding } from './onboarding'
+import { loadSettings } from './files'
+import { ensureDataFolder, focusOnboarding, runOnboarding } from './onboarding'
 import { createTray } from './tray'
 import {
   hasVisibleWindows,
@@ -84,7 +84,7 @@ app.on('activate', reopen)
 app.whenReady().then(async () => {
   app.dock?.hide()
   const firstRun = !(await loadSettings()) && (await runOnboarding())
-  await ensureDir()
+  if (!(await ensureDataFolder())) return
   appMenu()
   setupIpc()
   setupQuit()

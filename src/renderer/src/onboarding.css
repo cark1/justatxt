@@ -1,4 +1,4 @@
-/* First-launch screen. Colours come from styles.css. */
+/* First-launch screen and the "can't open the folder" screen. Colours come from styles.css. */
 
 body.onboarding {
   display: block;
@@ -16,8 +16,9 @@ html:has(body.onboarding) {
   -webkit-app-region: drag;
 }
 
+/* the bottom space matches the gap under the big greeting */
 .ob {
-  padding: 8px 28px 26px;
+  padding: 8px 28px 38px;
 }
 
 .ob h1 {
@@ -28,8 +29,11 @@ html:has(body.onboarding) {
   letter-spacing: -0.01em;
 }
 
-.ob-wave {
+.ob-emoji {
   display: inline-block;
+}
+
+.ob-wave {
   transform-origin: 70% 80%;
 }
 
@@ -121,6 +125,138 @@ html:has(body.onboarding) {
 .ob-error {
   margin: 12px 0 0;
   font-size: 13px;
+  line-height: 1.4;
+}
+
+.ob-error p {
+  margin: 0;
   color: var(--danger);
   user-select: text;
+}
+
+.ob-link {
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: default;
+}
+
+.ob-link:hover,
+.ob-link:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+/* ---------- the folder cannot be opened ---------- */
+
+.ob-folder {
+  margin: 2px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+  background: var(--faint);
+  font: 12.5px/1.45 ui-monospace, 'SF Mono', Menlo, monospace;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.ob-steps {
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* each step is a task, with the editor's own checkbox (.cm-checkbox / .cm-done in styles.css) */
+.ob-steps li {
+  display: grid;
+  grid-template-columns: 15px 1fr;
+  column-gap: 12px;
+  align-items: start;
+  line-height: 1.4;
+}
+
+.ob-steps .cm-checkbox {
+  margin: 3px 0 0;
+  cursor: default;
+}
+
+.ob-steps .cm-checkbox:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: 2px;
+}
+
+/* a clickable phrase inside a step */
+.ob-inline {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: default;
+}
+
+.ob-inline:hover:not(:disabled),
+.ob-inline:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+.ob-inline:disabled {
+  opacity: 0.5;
+}
+
+/* a failed attempt: the phrase that was clicked wobbles… */
+.ob-inline.is-shaking {
+  animation: ob-shake 0.45s ease-in-out 1;
+}
+
+@keyframes ob-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+/* …and a few 😩 fly off it and fade (moved by script) */
+.ob-confetti {
+  position: fixed;
+  z-index: 10;
+  font-size: 22px;
+  line-height: 1;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-inline.is-shaking {
+    animation: none;
+  }
+}
+
+/* a ticked step greys and strikes its clickable phrases too (they do not inherit the line as inline blocks) */
+.cm-done .ob-inline {
+  color: inherit;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+
+.cm-done .ob-inline:hover:not(:disabled),
+.cm-done .ob-inline:focus-visible {
+  text-decoration: underline line-through;
 }

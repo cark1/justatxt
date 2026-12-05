@@ -26,7 +26,7 @@ function loginEnabled(): boolean {
   return app.getLoginItemSettings().openAtLogin
 }
 
-const pretty = (p: string) => (p.startsWith(os.homedir()) ? '~' + p.slice(os.homedir().length) : p)
+export const pretty = (p: string) => (p.startsWith(os.homedir()) ? '~' + p.slice(os.homedir().length) : p)
 
 /** Asks for the folder that will contain "justatxt" (as a sheet on `parent`, if given); null when cancelled. */
 export async function pickFolder(defaultPath: string, parent?: BrowserWindow): Promise<string | null> {

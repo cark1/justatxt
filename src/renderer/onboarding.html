@@ -9,12 +9,26 @@
   </head>
   <body class="onboarding">
     <div class="ob-drag"></div>
-    <main class="ob">
-      <h1>Ciao <span id="ob-wave" class="ob-wave">👋</span></h1>
+
+    <!-- first launch -->
+    <main id="ob-welcome" class="ob" hidden>
+      <h1>Ciao <span id="ob-wave" class="ob-emoji ob-wave">👋</span></h1>
       <h2 id="ob-question">Where do you want to save your files?</h2>
       <div id="ob-options" class="ob-options" role="group" aria-labelledby="ob-question"></div>
-      <p id="ob-error" class="ob-error" role="alert" hidden></p>
+      <div id="ob-error" class="ob-error" role="alert" hidden>
+        <p id="ob-error-text"></p>
+        <button id="ob-privacy" class="ob-link" hidden>Open Privacy Settings</button>
+      </div>
     </main>
+
+    <!-- the data folder cannot be opened -->
+    <main id="ob-blocked" class="ob" hidden>
+      <h1>Oops <span id="ob-scream" class="ob-emoji">😱</span></h1>
+      <h2>We can’t open this folder</h2>
+      <p id="ob-folder" class="ob-folder"></p>
+      <ol id="ob-steps" class="ob-steps"></ol>
+    </main>
+
     <script type="module" src="./src/onboarding.ts"></script>
   </body>
 </html>
