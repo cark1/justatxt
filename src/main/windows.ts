@@ -42,6 +42,9 @@ const lastWritten = new Map<string, string>()
 const MIN_WIDTH = 320
 
 let spare: Doc | null = null
+/** The document window the user was last in: the one to hand the keyboard back to. */
+let lastFocused: Doc | null = null
+let dockShown = false
 let quitting = false
 let quitReady = false
 let rpcSeq = 0
@@ -88,9 +91,14 @@ function createDoc(): Doc {
     e.preventDefault()
     void closeDoc(doc)
   })
+  win.on('focus', () => {
+    if (doc.path) lastFocused = doc
+  })
   win.on('closed', () => {
     docs.delete(id)
     if (spare === doc) spare = null
+    if (lastFocused === doc) lastFocused = null
+    void syncDock()
   })
   let boundsTimer: NodeJS.Timeout | undefined
   const onBounds = () => {
@@ -138,6 +146,45 @@ function ask<T>(doc: Doc, type: string, payload: unknown, timeoutMs = 2000): Pro
 const openDocs = () => [...docs.values()].filter((d) => d.path && !d.closing && !d.win.isDestroyed())
 const findByPath = (p: string) => openDocs().find((d) => d.path === p)
 
+/**
+ * The app lives in the menu bar, but while documents are open it also gets a Dock icon, so they
+ * can be reached with a click or ⌘Tab like any other app's windows.
+ */
+async function syncDock(): Promise<void> {
+  const want = !quitting && openDocs().length > 0
+  if (want === dockShown) return
+  dockShown = want
+  if (want) await app.dock?.show()
+  else app.dock?.hide()
+}
+
+/** Brings every open document to the front; false when there is none. */
+export function showOpenWindows(): boolean {
+  const open = openDocs()
+  if (!open.length) return false
+  app.show()
+  for (const d of open) {
+    if (d.win.isMinimized()) d.win.restore()
+    d.win.show()
+  }
+  const front = lastFocused && open.includes(lastFocused) ? lastFocused : open[0]
+  front.win.focus()
+  app.focus({ steal: true })
+  return true
+}
+
+export function hasFocusedWindow(): boolean {
+  return openDocs().some((d) => d.win.isFocused())
+}
+
+/** System-wide shortcut: documents to the front, out of the way if already there, a new one if none. */
+export const GLOBAL_SHORTCUT = 'Alt+Shift+T'
+
+export function toggleWindows(): void {
+  if (hasFocusedWindow()) app.hide()
+  else if (!showOpenWindows()) void newFile()
+}
+
 function show(doc: Doc): void {
   if (doc.win.isMinimized()) doc.win.restore()
   doc.win.show()
@@ -179,6 +226,8 @@ export async function openFile(p: string, bounds?: Rectangle, pinned = false): P
   setPinned(doc, pinned)
   await ask(doc, 'load', { path: p, name: displayName(p), content, pinned })
   place(doc, bounds)
+  // before showing: turning the Dock icon on can take the focus away from a window shown earlier
+  await syncDock()
   show(doc)
   saveSession()
   setTimeout(ensureSpare, 150)

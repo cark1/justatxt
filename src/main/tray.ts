@@ -2,7 +2,7 @@ import { app, dialog, Menu, nativeImage, shell, Tray, type BrowserWindow, type M
 import os from 'os'
 import path from 'path'
 import { dataDir, dataDirFor, listFiles } from './files'
-import { changeDataDir, newFile, openFile, openPaths } from './windows'
+import { changeDataDir, GLOBAL_SHORTCUT, hasFocusedWindow, newFile, openFile, openPaths, showOpenWindows } from './windows'
 import { checkForUpdatesNow, initUpdates, restartToUpdate, updateStatus } from './updates'
 
 let tray: Tray | null = null
@@ -92,6 +92,7 @@ function shortcutsMenu(): MenuItemConstructorOptions[] {
     key('Move item or group up', 'CmdOrCtrl+Up'),
     key('Move item or group down', 'CmdOrCtrl+Down'),
     key('Undo', 'CmdOrCtrl+Z'),
+    key('Show or hide documents, from any app', GLOBAL_SHORTCUT),
     key('New file', 'CmdOrCtrl+N'),
     key('Close window', 'CmdOrCtrl+W')
   ]
@@ -158,7 +159,11 @@ export function createTray(): void {
     tray?.setToolTip(ready ? 'Just a txt — update ready' : 'Just a txt')
   })
   const pop = async () => tray?.popUpContextMenu(await buildMenu())
-  tray.on('click', () => void pop())
+  // A click brings the open documents forward when they are behind other apps; otherwise
+  // (nothing open, or already in front) it opens the menu. Right-click always opens the menu.
+  tray.on('click', () => {
+    if (hasFocusedWindow() || !showOpenWindows()) void pop()
+  })
   tray.on('right-click', () => void pop())
 }
 

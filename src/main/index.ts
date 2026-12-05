@@ -1,17 +1,19 @@
-import { app, Menu } from 'electron'
+import { app, globalShortcut, Menu } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 import { loadSettings } from './files'
 import { ensureDataFolder, focusOnboarding, runOnboarding } from './onboarding'
 import { createTray } from './tray'
 import {
+  GLOBAL_SHORTCUT,
   hasVisibleWindows,
   initWindows,
   newFile,
   restoreSession,
   setupIpc,
   setupQuit,
-  startWatcher
+  startWatcher,
+  toggleWindows
 } from './windows'
 
 // The visible name is "Just a txt", but keep settings/session where they have always been.
@@ -74,6 +76,8 @@ async function initLoginItem(): Promise<void> {
   await fs.writeFile(flag, '1')
 }
 
+app.on('will-quit', () => globalShortcut.unregisterAll())
+
 app.on('window-all-closed', () => {
   // Menu bar app: stay alive.
 })
@@ -93,6 +97,8 @@ app.whenReady().then(async () => {
   await startWatcher()
   await restoreSession()
   started = true
+  // may be taken by another app: then it simply does nothing here
+  globalShortcut.register(GLOBAL_SHORTCUT, toggleWindows)
   // Right after choosing a folder, show something: there is no session to restore yet.
   if (firstRun && !hasVisibleWindows()) await newFile()
   void initLoginItem()
