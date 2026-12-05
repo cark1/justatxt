@@ -1,5 +1,7 @@
 # Just a txt
 
+Friendly todo lists, saved as plain .txt files.
+
 A minimal editor for macOS that lives in the menu bar. Each window is a `.txt` file in the `justatxt` folder, written in standard Markdown:
 
 ```

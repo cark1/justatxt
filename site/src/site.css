@@ -16,7 +16,6 @@
   --bin-body: rgba(255, 255, 255, 0.55);
   --bin-line: #6e6e78;
   --bin-rim: rgba(255, 255, 255, 0.8);
-  --hint: #e0561b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,7 +35,6 @@
     --bin-body: rgba(255, 255, 255, 0.18);
     --bin-line: #c9c9d1;
     --bin-rim: rgba(255, 255, 255, 0.28);
-    --hint: #ffb347;
   }
 }
 
@@ -57,7 +55,6 @@
   --bin-body: rgba(255, 255, 255, 0.18);
   --bin-line: #c9c9d1;
   --bin-rim: rgba(255, 255, 255, 0.28);
-  --hint: #ffb347;
 }
 
 body {
@@ -158,46 +155,6 @@ body {
   }
   75% {
     transform: rotate(-4deg);
-  }
-}
-
-#hint-arrow {
-  position: fixed;
-  z-index: 15;
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  color: var(--hint);
-  pointer-events: none;
-  transition: opacity 0.4s;
-}
-
-#hint-arrow span {
-  margin-bottom: 4px;
-  font: 600 24px/1 'Caveat', 'Bradley Hand', 'Marker Felt', cursive;
-  white-space: nowrap;
-  transform: rotate(-4deg);
-}
-
-#hint-arrow.is-gone {
-  opacity: 0;
-}
-
-#hint-arrow[hidden] {
-  display: none;
-}
-
-#hint-arrow.wiggle svg {
-  animation: nudge 0.7s ease-in-out;
-}
-
-@keyframes nudge {
-  30%,
-  70% {
-    transform: translate(4px, -5px);
-  }
-  50% {
-    transform: translate(-1px, 1px);
   }
 }
 
@@ -405,7 +362,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: clamp(32px, 6vw, 96px);
-  /* extra room at the top for the hand-drawn hint under the menu bar icon */
+  /* extra room at the top: the window stays clear of the folder icon in the corner */
   padding: 110px 32px 32px;
 }
 
@@ -805,7 +762,7 @@ body {
   #desktop {
     flex-direction: column;
     align-items: stretch;
-    padding: 132px 16px 40px;
+    padding: 40px 16px;
     gap: 28px;
   }
 
@@ -868,22 +825,6 @@ body {
 
   .menu-info {
     white-space: normal;
-  }
-
-  /* narrow screens: label under a shorter arrow */
-  #hint-arrow {
-    flex-direction: column-reverse;
-    align-items: flex-end;
-  }
-
-  #hint-arrow svg {
-    width: 84px;
-    height: 64px;
-  }
-
-  #hint-arrow span {
-    margin: 0 40px 0 0;
-    font-size: 21px;
   }
 
   /* files dragged out of the folder line up above it */

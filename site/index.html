@@ -3,13 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Just a txt — todo lists in plain text</title>
-    <meta name="description" content="A tiny menu bar app for macOS that keeps grouped todo lists in plain .txt files. Try it live in your browser." />
+    <title>Just a txt — friendly todo lists, saved as plain .txt files</title>
+    <meta name="description" content="Friendly todo lists, saved as plain .txt files. A menu bar app for macOS: try it live in your browser." />
     <link rel="canonical" href="https://justatxt.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://justatxt.com/" />
-    <meta property="og:title" content="Just a txt — todo lists in plain text" />
-    <meta property="og:description" content="A tiny menu bar app for macOS that keeps grouped todo lists in plain .txt files. Try it live in your browser." />
+    <meta property="og:title" content="Just a txt — friendly todo lists, saved as plain .txt files" />
+    <meta property="og:description" content="Friendly todo lists, saved as plain .txt files. A menu bar app for macOS: try it live in your browser." />
     <meta property="og:image" content="https://justatxt.com/icon.png" />
     <meta name="twitter:card" content="summary" />
     <link rel="apple-touch-icon" href="/icon.png" />
@@ -20,7 +20,7 @@
         "name": "Just a txt",
         "operatingSystem": "macOS",
         "applicationCategory": "ProductivityApplication",
-        "description": "A tiny menu bar app for macOS that keeps grouped todo lists in plain .txt files, written in standard Markdown.",
+        "description": "Friendly todo lists, saved as plain .txt files. A menu bar app for macOS; the files are standard Markdown.",
         "url": "https://justatxt.com/",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       }
@@ -38,9 +38,6 @@
       } catch {}
     </script>
     <noscript><style>body:not(.ready) { visibility: visible; }</style></noscript>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="menubar">
@@ -108,15 +105,6 @@
         <hr />
         <button role="menuitem" data-action="demo">Quit Just a txt<kbd>⌘Q</kbd></button>
       </div>
-    </div>
-
-    <!-- hand-drawn hint pointing at the menu bar icon (positioned in main.ts) -->
-    <div id="hint-arrow" aria-hidden="true">
-      <span>your lists live up here</span>
-      <svg viewBox="0 0 120 90" width="120" height="90">
-        <path d="M6 80 C 40 82, 82 66, 100 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
-        <path d="M86 24 L 101 10 L 108 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
     </div>
 
     <div id="toast" class="toast" role="status" hidden>
@@ -187,7 +175,7 @@
 
       <section class="intro">
         <h1>Just a txt</h1>
-        <p class="tagline">Grouped todo lists in plain&nbsp;.txt files.</p>
+        <p class="tagline">Friendly todo lists, saved as plain&nbsp;.txt files.</p>
         <div class="cta">
           <a class="btn primary" href="https://github.com/cark1/justatxt/releases/latest/download/Just-a-txt-mac-arm64.dmg">Download for Mac</a>
           <a class="btn" href="https://github.com/cark1/justatxt">GitHub</a>

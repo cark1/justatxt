@@ -355,7 +355,7 @@ function closeAppWindow(w: AppWin) {
     files = files.filter((f) => f !== w.file)
   }
   const front = [...openWins.values()].sort((x, y) => +y.el.style.zIndex - +x.el.style.zIndex)[0]
-  document.title = front ? `${front.file.name} — Just a txt` : 'Just a txt — todo lists in plain text'
+  document.title = front ? `${front.file.name} — Just a txt` : 'Just a txt — friendly todo lists, saved as plain .txt files'
   renderFileLists()
 }
 
@@ -815,23 +815,6 @@ syncAppearance()
 
 // ---------- make the [✓] icon discoverable ----------
 
-const hint = document.getElementById('hint-arrow')!
-
-/** Keep the drawn arrow's tip right under the icon, whatever the layout. */
-function placeHint() {
-  const r = trayBtn.getBoundingClientRect()
-  hint.style.left = `${r.left + r.width / 2 - hint.offsetWidth + 10}px`
-  hint.style.top = `${r.bottom + 2}px`
-}
-placeHint()
-addEventListener('resize', placeHint)
-document.fonts?.ready.then(placeHint)
-
-// once the menu has been opened, the hint has done its job
-trayBtn.addEventListener('click', () => {
-  hint.classList.add('is-gone')
-})
-
 // clicking anything else in the menu bar makes the icon wiggle: "it's me you want"
 document.getElementById('menubar')!.addEventListener('click', (e) => {
   const t = e.target as HTMLElement
@@ -839,11 +822,6 @@ document.getElementById('menubar')!.addEventListener('click', (e) => {
   trayBtn.classList.remove('wiggle')
   void trayBtn.offsetWidth
   trayBtn.classList.add('wiggle')
-  if (!hint.hidden) {
-    hint.classList.remove('wiggle')
-    void hint.offsetWidth
-    hint.classList.add('wiggle')
-  }
 })
 
 // ---------- menu bar clock ----------

@@ -2,7 +2,7 @@
   "name": "justatxt",
   "productName": "Just a txt",
   "version": "0.2.0",
-  "description": "A tiny plain-text todo editor",
+  "description": "Friendly todo lists, saved as plain .txt files",
   "main": "out/main/index.js",
   "private": true,
   "scripts": {
