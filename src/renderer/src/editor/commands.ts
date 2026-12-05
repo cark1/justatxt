@@ -1,7 +1,7 @@
 import { EditorSelection, EditorState, type Text } from '@codemirror/state'
 import { isolateHistory } from '@codemirror/commands'
 import { EditorView, type KeyBinding } from '@codemirror/view'
-import { showDoneField, toggleAt } from './decorations'
+import { toggleAt } from './decorations'
 import {
   classify,
   continuationIndent,
@@ -48,10 +48,7 @@ function move(dir: -1 | 1) {
     const line = state.doc.lineAt(head)
     const lines = state.doc.toJSON()
     const i = line.number - 1
-    const own = owners(lines)
-    const showDone = state.field(showDoneField)
-    const hidden = (j: number) => !showDone && classify(lines[own[j] >= 0 ? own[j] : j]).done
-    const r = classify(line.text).kind === 'group' ? moveGroup(lines, i, dir) : moveItem(lines, i, dir, hidden)
+    const r = classify(line.text).kind === 'group' ? moveGroup(lines, i, dir) : moveItem(lines, i, dir)
     if (r) applyLines(view, r, head - line.from)
     return true
   }
@@ -172,7 +169,7 @@ function backspace(view: EditorView): boolean {
   return true
 }
 
-/** ⌘↵: toggle the task on this line, or turn a plain line into a task. */
+/** ⌘↵: check the task on this line (it is then removed), or turn a plain line into a task. */
 function toggleLine(view: EditorView): boolean {
   const { state } = view
   const { line, info, ownerIndex } = context(state, state.selection.main.head)
@@ -368,5 +365,3 @@ function findLinkAt(text: string, off: number): string | null {
   const l = findLinks(text).find((x) => off >= x.from && off <= x.to)
   return l ? l.url : null
 }
-
-export const showDoneOf = (view: EditorView) => view.state.field(showDoneField)

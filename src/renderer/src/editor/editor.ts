@@ -1,13 +1,12 @@
 import { EditorState, Prec, Transaction } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
-import { decorations, keepCaretVisible, setShowDone, showDoneField } from './decorations'
+import { decorations, settleFading } from './decorations'
 import { arrowReplace, caretGuard, domHandlers, headingSpace, editorKeymap, groupTrigger, taskTrigger } from './commands'
 import { installDragDrop } from './dragdrop'
 
 export interface EditorHooks {
   onChange: () => void
-  onShowDoneChange: (show: boolean) => void
   newFile: () => void
   openLink: (url: string) => void
 }
@@ -43,21 +42,17 @@ export function createEditor(parent: HTMLElement, hooks: EditorHooks) {
     decorations,
     EditorView.updateListener.of((u) => {
       if (u.docChanged && !u.transactions.every((t) => t.annotation(external) === 'external')) hooks.onChange()
-      const before = u.startState.field(showDoneField)
-      const after = u.state.field(showDoneField)
-      if (before !== after) hooks.onShowDoneChange(after)
     })
   ]
 
-  const makeState = (doc: string, showDone: boolean) =>
-    EditorState.create({ doc, extensions: [...extensions(), showDoneField.init(() => showDone)] })
+  const makeState = (doc: string) => EditorState.create({ doc, extensions: extensions() })
 
-  const view = new EditorView({ parent, state: makeState('', false) })
+  const view = new EditorView({ parent, state: makeState('') })
 
   return {
     view,
-    load(doc: string, showDone: boolean) {
-      view.setState(makeState(doc, showDone))
+    load(doc: string) {
+      view.setState(makeState(doc))
       view.focus()
     },
     /** Apply a change made outside the app, preserving the cursor as best we can. */
@@ -78,11 +73,8 @@ export function createEditor(parent: HTMLElement, hooks: EditorHooks) {
         annotations: [external.of('external'), Transaction.addToHistory.of(false)]
       })
     },
-    setShowDone(show: boolean) {
-      view.dispatch({ effects: setShowDone.of(show) })
-      keepCaretVisible(view)
-    },
-    getShowDone: () => view.state.field(showDoneField),
+    /** Remove right away the items checked a moment ago, without waiting for the fade (before saving on close). */
+    settle: () => settleFading(view),
     text: () => view.state.doc.toString()
   }
 }

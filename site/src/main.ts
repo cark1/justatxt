@@ -5,8 +5,7 @@ import { createEditor } from '../../src/renderer/src/editor/editor'
 /** The demo file: it explains the app by being an example of it. */
 const WELCOME = `# Start here
 - [ ] Click a checkbox to complete a task
-- [x] Completed tasks hide themselves
-- [ ] Click the ✓ badge next to a group to see them again
+- [ ] A completed task leaves the file: what you see is what is left to do
 - [ ] Press Enter at the end of this line to add a task
 
 # Write
@@ -29,11 +28,10 @@ const WELCOME = `# Start here
 - [ ] Download it for your Mac → [Just a txt](https://github.com/cark1/justatxt/releases/latest/download/Just-a-txt-mac.dmg)
 `
 
-/** The app's own todo list: what's done (hidden until you show completed) and what's next. */
+/** The app's own todo list: what's done and what's next. */
 const ROADMAP = `# Todo
 - [x] Groups with # and tasks with []
-- [x] Check a task and it hides itself
-- [x] Show / hide completed tasks
+- [x] Check a task and it leaves the file
 - [x] Drag and drop tasks and groups
 - [x] Move tasks and groups with ⌘↑ / ⌘↓
 - [x] Multi-line tasks with Shift + Enter
@@ -66,22 +64,18 @@ interface DemoFile {
   content: string
   /** Set when the file was dragged out of the folder onto the desktop. */
   desk?: { x: number; y: number }
-  /** Per-file "Show completed", remembered. */
-  showDone?: boolean
 }
 
 const inFolder = (f: DemoFile) => !f.desk
 
 const defaults = (): DemoFile[] => [
   { id: 'welcome', name: 'Welcome', content: WELCOME },
-  // opens with completed tasks visible: the done list is the point of this file
-  { id: 'justatxt', name: 'Just a txt', content: ROADMAP, showDone: true },
+  { id: 'justatxt', name: 'Just a txt', content: ROADMAP },
   { id: 'website', name: 'Website', content: WEBSITE }
 ]
 
-const FILES_STORE = 'justatxt-demo-files-v4' // bump when the default files change
-const TRASH_STORE = 'justatxt-demo-trash-v4'
-const SHOW_STORE = 'justatxt-demo-show-done'
+const FILES_STORE = 'justatxt-demo-files-v5' // bump when the default files change
+const TRASH_STORE = 'justatxt-demo-trash-v5'
 
 const read = (k: string) => {
   try {
@@ -295,7 +289,6 @@ function openAppWindow(file: DemoFile): AppWin {
   el.style.top = `${step * 26}px`
   slot.append(el)
 
-  const showToggle = el.querySelector<HTMLButtonElement>('[data-action="show-done"]')!
   const w: AppWin = {
     file,
     el,
@@ -305,19 +298,12 @@ function openAppWindow(file: DemoFile): AppWin {
         saveFiles()
         if (rawFile === file && document.activeElement !== rawBody) rawBody.value = file.content
       },
-      onShowDoneChange: (show) => {
-        showToggle.setAttribute('aria-checked', String(show))
-        file.showDone = show
-        saveFiles()
-      },
       newFile: () => newDemoFile(),
       openLink: (url) => window.open(url, '_blank', 'noopener')
     })
   }
-  const show = !!file.showDone
-  w.editor.load(file.content, show)
+  w.editor.load(file.content)
   w.editor.view.contentDOM.blur()
-  showToggle.setAttribute('aria-checked', String(show))
   setWinTitle(w)
   openWins.set(file.id, w)
 
@@ -365,7 +351,6 @@ function openAppWindow(file: DemoFile): AppWin {
   moreMenu.addEventListener('click', (e) => {
     const action = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action
     if (action === 'rename') startRename()
-    if (action === 'show-done') w.editor.setShowDone(!w.editor.getShowDone())
     if (action === 'pin') {
       const on = !el.dataset.pinned
       if (on) el.dataset.pinned = '1'
@@ -765,7 +750,6 @@ trayMenu.addEventListener('click', (e) => {
   if (action === 'reset') {
     write(FILES_STORE, null)
     write(TRASH_STORE, null)
-    write(SHOW_STORE, null)
     write(ICONS_STORE, null)
     write(HINT_STORE, null)
     hint.hidden = false

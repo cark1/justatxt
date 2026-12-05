@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classify, doneCounts, findLinks, isUrl, moveGroup, moveItem, owners, snapItemDrop, toggleTask } from './model'
+import { classify, findLinks, isUrl, itemSpan, moveGroup, moveItem, owners, snapItemDrop, toggleTask } from './model'
 
 const doc = (s: string) => s.split('\n')
 const text = (ls: string[]) => ls.join('\n')
@@ -70,11 +70,6 @@ describe('moveItem', () => {
   it('stops at the top', () => {
     expect(moveItem(doc(D), 1, -1)).toBeNull()
   })
-  it('skips hidden lines', () => {
-    const ls = doc(`# A\n- [ ] a\n- [x] done\n- [ ] b`)
-    const r = moveItem(ls, 3, -1, (i) => i === 2)!
-    expect(text(r.lines)).toBe(`# A\n- [ ] b\n- [ ] a\n- [x] done`)
-  })
 })
 
 describe('groups', () => {
@@ -94,12 +89,6 @@ describe('groups', () => {
   })
   it('snaps item drops above separators', () => {
     expect(snapItemDrop(doc(D), 4)).toBe(3)
-  })
-  it('counts done tasks per group', () => {
-    expect([...doneCounts(doc(`# A\n- [x] a\n- [x] b\n# B\n- [ ] c`))]).toEqual([
-      [0, 2],
-      [3, 0]
-    ])
   })
 })
 
@@ -145,5 +134,33 @@ describe('fresh continuation line', () => {
   it('a whitespace-only line right after shift+enter belongs to the item', () => {
     expect(owners(['- [ ] a', '  '])).toEqual([-1, 0])
     expect(owners(['- [ ] a', ''])).toEqual([-1, -1])
+  })
+})
+
+describe('removing a checked item', () => {
+  const without = (s: string, i: number) => {
+    const { from, to } = itemSpan(doc(s), i)
+    return s.slice(0, from) + s.slice(to)
+  }
+  it('removes an item in the middle', () => {
+    expect(without('# A\n- [ ] a\n- [ ] b\n- [ ] c', 2)).toBe('# A\n- [ ] a\n- [ ] c')
+  })
+  it('removes the continuation lines too, from any of its lines', () => {
+    const s = '- [ ] a\n- [ ] b\n  more\n  again\n- [ ] c'
+    expect(without(s, 1)).toBe('- [ ] a\n- [ ] c')
+    expect(without(s, 3)).toBe('- [ ] a\n- [ ] c')
+  })
+  it('removes the last line without leaving an empty one', () => {
+    expect(without('# A\n- [ ] a\n- [ ] b', 2)).toBe('# A\n- [ ] a')
+    expect(without('- [ ] a\n- [ ] b\n  more', 1)).toBe('- [ ] a')
+  })
+  it('keeps the final line break of the file', () => {
+    expect(without('# A\n- [ ] a\n', 1)).toBe('# A\n')
+  })
+  it('empties a file made of that item only', () => {
+    expect(without('- [ ] a', 0)).toBe('')
+  })
+  it('leaves the blank line before the next group', () => {
+    expect(without('# A\n- [ ] a\n\n# B', 1)).toBe('# A\n\n# B')
   })
 })

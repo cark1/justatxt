@@ -5,7 +5,6 @@ A minimal editor for macOS that lives in the menu bar. Each window is a `.txt` f
 ```
 # Group
 - [ ] to do
-- [x] done
 - [ ] read [article](https://example.com)
 - [ ] item on several lines
   second line (⇧ Enter)
@@ -40,12 +39,12 @@ JUSTATXT_USER_DATA=/tmp/justatxt-test npm run dev
 | `# ` on an empty item | turns it into a group |
 | Backspace at the start of an item | removes the checkbox |
 | ⌘↵ | checks the item (or turns the line into an item) |
+| Check an item | it fades out and is removed from the file; ⌘Z brings it back |
 | ⌘↑ / ⌘↓ (or ⌥↑ / ⌥↓) | moves the item; on a title, moves the whole group |
 | Handle on the left (hover) | drag and drop items and groups |
 | Select a word + ⌘V a URL | becomes a link; ⌘-click to open it |
 | ⌘N | new file (`YYYY-MM-DD_HHmm.txt`) |
 | Click the title | renames the file |
-| ☑ icon at the top right | shows/hides completed items |
 
 Closing a window saves it; a file that is empty when closed is deleted. The list of files, "Folder → Change folder…" (chooses where the `justatxt` folder is created, with the option to move the existing files there) and "Open at login" are in the menu bar icon.
 

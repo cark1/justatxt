@@ -9,20 +9,6 @@ declare global {
 
 if (!window.api && import.meta.env.DEV) window.api = (await import('./devApi')).devApi()
 const api = window.api
-const SHOW_DONE_KEY = 'showDone'
-
-const readShowDone = () => {
-  try {
-    return localStorage.getItem(SHOW_DONE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-const writeShowDone = (v: boolean) => {
-  try {
-    localStorage.setItem(SHOW_DONE_KEY, v ? '1' : '0')
-  } catch {}
-}
 
 // ---------- autosave ----------
 
@@ -38,6 +24,7 @@ function scheduleSave() {
 }
 
 async function flush(): Promise<string> {
+  editor.settle()
   clearTimeout(timer)
   const content = editor.text()
   if (dirty) {
@@ -56,15 +43,14 @@ window.addEventListener('blur', () => loaded && void flush())
 
 const editor = createEditor(document.getElementById('editor')!, {
   onChange: scheduleSave,
-  onShowDoneChange: writeShowDone,
   newFile: () => api.newFile(),
   openLink: (url) => api.openLink(url)
 })
 
 if (import.meta.env.DEV) (window as any).__editor = editor
 
-// "⋯" opens the native window menu (Rename, Show completed, Keep on top, Finder, Trash)
-document.getElementById('more')!.addEventListener('click', () => api.titleMenu({ showDone: editor.getShowDone() }))
+// "⋯" opens the native window menu (Rename, Keep on top, Finder, Trash)
+document.getElementById('more')!.addEventListener('click', () => api.titleMenu())
 
 // ---------- title / rename ----------
 // The title is plain text you can drag the window by; rename with a double-click or ⋯ → Rename.
@@ -176,8 +162,7 @@ api.onCmd(async (cmd: Cmd) => {
       dirty = false
       showName(name)
       endRename()
-      const show = readShowDone()
-      editor.load(content, show)
+      editor.load(content)
       loaded = true
       return true
     }
@@ -188,10 +173,6 @@ api.onCmd(async (cmd: Cmd) => {
       return true
     case 'rename':
       startRename()
-      return true
-    case 'set-show-done':
-      editor.setShowDone(!!cmd.payload)
-      editor.view.focus()
       return true
   }
 })

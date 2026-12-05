@@ -116,20 +116,16 @@ export function relocate(lines: string[], from: number, to: number): MoveResult 
   return { lines: out, index: at }
 }
 
-type Hidden = (i: number) => boolean
-
-function prevVisible(lines: string[], i: number, hidden: Hidden, skipBlank = false): number {
+function prevLine(lines: string[], i: number, skipBlank = false): number {
   for (let j = i - 1; j >= 0; j--) {
-    if (hidden(j)) continue
     if (skipBlank && kindAt(lines, j) === 'blank') continue
     return j
   }
   return -1
 }
 
-function nextVisible(lines: string[], i: number, hidden: Hidden, skipBlank = false): number {
+function nextLine(lines: string[], i: number, skipBlank = false): number {
   for (let j = i + 1; j < lines.length; j++) {
-    if (hidden(j)) continue
     if (skipBlank && kindAt(lines, j) === 'blank') continue
     return j
   }
@@ -172,6 +168,21 @@ export function unitRange(lines: string[], i: number, own = owners(lines)): [num
   return [s, e]
 }
 
+/**
+ * Character range (in the text joined by "\n") to delete in order to remove the item containing
+ * line `i`, continuation lines included, together with one line break.
+ */
+export function itemSpan(lines: string[], i: number): { from: number; to: number } {
+  const [s, e] = unitRange(lines, i)
+  let from = 0
+  for (let j = 0; j < s; j++) from += lines[j].length + 1
+  let to = from
+  for (let j = s; j <= e; j++) to += lines[j].length + 1
+  if (e < lines.length - 1) return { from, to }
+  // last lines of the text: there is no line break after, take the one before
+  return { from: Math.max(0, from - 1), to: to - 1 }
+}
+
 /** Move lines s..e so they end up before original index `to`. */
 export function relocateRange(lines: string[], s: number, e: number, to: number, cursor = s): MoveResult | null {
   if (to >= s && to <= e + 1) return null
@@ -186,37 +197,37 @@ export function relocateRange(lines: string[], s: number, e: number, to: number,
  * Where the item containing line `i` goes when nudged up/down. Crossing a group header moves
  * it to the end of the previous group / top of the next one, skipping blank separators.
  */
-export function itemTarget(lines: string[], i: number, dir: -1 | 1, hidden: Hidden = () => false): number | null {
+export function itemTarget(lines: string[], i: number, dir: -1 | 1): number | null {
   const own = owners(lines)
   const [s, e] = unitRange(lines, i, own)
   const start = (j: number) => unitRange(lines, j, own)[0]
   const after = (j: number) => (kindAt(lines, j) === 'group' ? j + 1 : unitRange(lines, j, own)[1] + 1)
   if (dir < 0) {
-    const p = prevVisible(lines, s, hidden)
+    const p = prevLine(lines, s)
     if (p < 0) return null
     const pk = kindAt(lines, p)
     if (pk === 'group' || pk === 'blank') {
-      const q = prevVisible(lines, p, hidden, true)
+      const q = prevLine(lines, p, true)
       if (q < 0) return pk === 'blank' ? p : null
       if (pk === 'blank' && kindAt(lines, q) !== 'group') return start(q)
       return after(q)
     }
     return start(p)
   }
-  const n = nextVisible(lines, e, hidden)
+  const n = nextLine(lines, e)
   if (n < 0) return null
   const nk = kindAt(lines, n)
   if (nk === 'group') return n + 1
   if (nk === 'blank') {
-    const k = nextVisible(lines, n, hidden, true)
+    const k = nextLine(lines, n, true)
     if (k < 0) return null
     return after(k)
   }
   return after(n)
 }
 
-export function moveItem(lines: string[], i: number, dir: -1 | 1, hidden: Hidden = () => false): MoveResult | null {
-  const to = itemTarget(lines, i, dir, hidden)
+export function moveItem(lines: string[], i: number, dir: -1 | 1): MoveResult | null {
+  const to = itemTarget(lines, i, dir)
   if (to === null) return null
   const [s, e] = unitRange(lines, i)
   return relocateRange(lines, s, e, to, i)
@@ -300,20 +311,4 @@ export function moveGroupTo(lines: string[], g: number, to: number): MoveResult 
 export function moveGroup(lines: string[], headerLine: number, dir: -1 | 1): MoveResult | null {
   const g = groupIndexOf(lines, headerLine)
   return moveGroupTo(lines, g, dir < 0 ? g - 1 : g + 2)
-}
-
-/** Count of completed tasks per group header line index. */
-export function doneCounts(lines: string[]): Map<number, number> {
-  const out = new Map<number, number>()
-  let header = -1
-  lines.forEach((l, i) => {
-    const info = classify(l)
-    if (info.kind === 'group') {
-      header = i
-      out.set(i, 0)
-    } else if (info.kind === 'task' && info.done && header >= 0) {
-      out.set(header, out.get(header)! + 1)
-    }
-  })
-  return out
 }

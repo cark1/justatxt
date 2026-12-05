@@ -1,18 +1,8 @@
-import { EditorState, Range, StateEffect, StateField } from '@codemirror/state'
+import { EditorSelection, EditorState, Range, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view'
-import { classify, findLinks, owners } from './model'
+import { classify, findLinks, itemSpan, owners } from './model'
 
-// ---------- state: show/hide completed + items currently fading out ----------
-
-export const setShowDone = StateEffect.define<boolean>()
-
-export const showDoneField = StateField.define<boolean>({
-  create: () => false,
-  update(v, tr) {
-    for (const e of tr.effects) if (e.is(setShowDone)) v = e.value
-    return v
-  }
-})
+// ---------- state: items just checked, fading out before they leave the file ----------
 
 interface Fading {
   id: number
@@ -36,24 +26,64 @@ const fadingField = StateField.define<Fading[]>({
 let fadeSeq = 0
 const FADE_MS = 650
 
-/** Toggle the checkbox of the task on the line containing `pos`. */
+/**
+ * Remove the item that finished fading, with its continuation lines. Only now does the file
+ * change, in one step: undo gives the item back, unchecked.
+ */
+function removeFaded(view: EditorView, id: number): void {
+  const { state } = view
+  const f = state.field(fadingField, false)?.find((x) => x.id === id)
+  if (!f) return // cancelled, or another file was loaded meanwhile
+  const doc = state.doc
+  const line = doc.lineAt(f.pos)
+  const info = classify(line.text)
+  if (info.kind !== 'task' || info.done || line.from !== f.pos) {
+    view.dispatch({ effects: clearFading.of(id) })
+    return
+  }
+  const { from, to } = itemSpan(doc.toJSON(), line.number - 1)
+  const head = state.selection.main.head
+  const last = from < line.from // nothing after the item: the line break before it goes instead
+  const inside = head >= line.from && head <= (last ? to : to - 1)
+  view.dispatch({
+    changes: { from, to },
+    // a caret left in the item goes to the end of the line above
+    selection: inside ? EditorSelection.cursor(last ? from : Math.max(0, from - 1)) : undefined,
+    effects: clearFading.of(id),
+    userEvent: 'delete.done'
+  })
+}
+
+/** Remove right away what is still fading (before saving, closing). */
+export function settleFading(view: EditorView): void {
+  for (const f of view.state.field(fadingField, false) ?? []) removeFaded(view, f.id)
+}
+
+/**
+ * Check the task on the line containing `pos`: it fades out and is then removed from the file.
+ * Clicking it again while it fades keeps it. A task that is already checked in the file
+ * (written elsewhere) is unchecked.
+ */
 export function toggleAt(view: EditorView, pos: number): boolean {
   const line = view.state.doc.lineAt(pos)
   const info = classify(line.text)
   if (info.kind !== 'task') return false
-  const close = line.text.indexOf(']', info.box)
-  const checking = !info.done
+  if (info.done) {
+    const close = line.text.indexOf(']', info.box)
+    view.dispatch({
+      changes: { from: line.from + info.box + 1, to: line.from + close, insert: ' ' },
+      userEvent: 'input.toggle'
+    })
+    return true
+  }
+  const pending = view.state.field(fadingField).find((f) => f.pos === line.from)
+  if (pending) {
+    view.dispatch({ effects: clearFading.of(pending.id) })
+    return true
+  }
   const id = ++fadeSeq
-  view.dispatch({
-    changes: { from: line.from + info.box + 1, to: line.from + close, insert: checking ? 'x' : ' ' },
-    effects: checking && !view.state.field(showDoneField) ? addFading.of({ id, pos: line.from }) : [],
-    userEvent: 'input.toggle'
-  })
-  if (checking)
-    setTimeout(() => {
-      view.dispatch({ effects: clearFading.of(id) })
-      keepCaretVisible(view)
-    }, FADE_MS)
+  view.dispatch({ effects: addFading.of({ id, pos: line.from }) })
+  setTimeout(() => removeFaded(view, id), FADE_MS)
   return true
 }
 
@@ -79,30 +109,6 @@ class CheckboxWidget extends WidgetType {
       e.preventDefault()
       e.stopPropagation()
       toggleAt(view, view.posAtDOM(el))
-    })
-    return el
-  }
-  ignoreEvent() {
-    return true
-  }
-}
-
-class DoneCountWidget extends WidgetType {
-  constructor(readonly count: number) {
-    super()
-  }
-  eq(o: DoneCountWidget) {
-    return o.count === this.count
-  }
-  toDOM(view: EditorView) {
-    const el = document.createElement('span')
-    el.className = 'cm-done-count'
-    el.textContent = `✓ ${this.count}`
-    el.title = `${this.count} completed — click to show`
-    el.addEventListener('mousedown', (e) => {
-      e.preventDefault()
-      e.stopPropagation()
-      view.dispatch({ effects: setShowDone.of(true) })
     })
     return el
   }
@@ -169,9 +175,6 @@ const groupLine = Decoration.line({ class: 'cm-group' })
 const linkMark = Decoration.mark({ class: 'cm-link', attributes: { title: '⌘-click to open' } })
 const rawLinkMark = Decoration.mark({ class: 'cm-link-raw' })
 
-export const isHiddenLine = (state: EditorState, text: string) =>
-  !state.field(showDoneField) && classify(text).done
-
 interface Built {
   deco: DecorationSet
   atomic: DecorationSet
@@ -180,28 +183,9 @@ interface Built {
 function build(state: EditorState): Built {
   const ranges: Range<Decoration>[] = []
   const atomic: Range<Decoration>[] = []
-  const showDone = state.field(showDoneField)
   const fading = new Set(state.field(fadingField).map((f) => state.doc.lineAt(f.pos).from))
   const sel = state.selection.main
   const doc = state.doc
-
-  // completed count per group header, computed up-front
-  const counts = new Map<number, number>()
-  let header = -1
-  for (let n = 1; n <= doc.lines; n++) {
-    const l = doc.line(n)
-    const info = classify(l.text)
-    if (info.kind === 'group') header = l.from
-    else if (info.kind === 'task' && info.done && header >= 0 && !fading.has(l.from))
-      counts.set(header, (counts.get(header) ?? 0) + 1)
-  }
-
-  let hideFrom = -1
-  let hideTo = -1
-  const flushHidden = () => {
-    if (hideFrom >= 0) ranges.push(Decoration.replace({ block: true }).range(hideFrom, hideTo))
-    hideFrom = -1
-  }
 
   const own = owners(doc.toJSON())
 
@@ -209,22 +193,15 @@ function build(state: EditorState): Built {
     const line = doc.line(n)
     const info = classify(line.text)
     const ownerIdx = own[n - 1]
-    // a continuation line looks like its task: hidden, struck or fading together with it
+    // a continuation line looks like its task: struck or fading together with it
     const task = ownerIdx >= 0 ? doc.line(ownerIdx + 1) : info.kind === 'task' ? line : null
     const taskInfo = task === line ? info : task ? classify(task.text) : null
     const taskFading = !!task && fading.has(task.from)
 
-    if (taskInfo?.done && !showDone && !taskFading) {
-      if (hideFrom < 0) hideFrom = line.from
-      hideTo = line.to
-      continue
-    }
-    flushHidden()
-
     if (ownerIdx >= 0 && taskInfo) {
       const last = own[n] !== ownerIdx // next line is not part of the same item
       const cls =
-        'cm-task-cont' + (last ? ' is-last' : '') + (taskInfo.done ? ' cm-done' : '') + (taskFading ? ' cm-fading' : '')
+        'cm-task-cont' + (last ? ' is-last' : '') + (taskInfo.done || taskFading ? ' cm-done' : '') + (taskFading ? ' cm-fading' : '')
       ranges.push(
         Decoration.line({
           class: cls,
@@ -245,14 +222,12 @@ function build(state: EditorState): Built {
       const prefix = hide.range(line.from, line.from + info.prefixLen)
       ranges.push(prefix)
       atomic.push(prefix)
-      const c = counts.get(line.from)
       if (line.to === line.from + info.prefixLen)
         ranges.push(Decoration.widget({ widget: new PlaceholderWidget('Group name'), side: 1 }).range(line.to))
-      if (!showDone && c) ranges.push(Decoration.widget({ widget: new DoneCountWidget(c), side: 1 }).range(line.to))
     } else if (info.kind === 'task') {
       const multi = own[n] === n - 1 // followed by continuation lines
-      const cls =
-        'cm-task' + (multi ? ' has-cont' : '') + (info.done ? ' cm-done' : '') + (fading.has(line.from) ? ' cm-fading' : '')
+      const done = info.done || taskFading
+      const cls = 'cm-task' + (multi ? ' has-cont' : '') + (done ? ' cm-done' : '') + (taskFading ? ' cm-fading' : '')
       // hanging indent: wrapped lines align with the text after the checkbox, like ⇧↵ lines
       const hang = `calc(23px + ${info.indent.length * 0.6}em)`
       ranges.push(
@@ -260,7 +235,7 @@ function build(state: EditorState): Built {
           line.from
         )
       )
-      const box = Decoration.replace({ widget: new CheckboxWidget(info.done, info.indent.length) }).range(
+      const box = Decoration.replace({ widget: new CheckboxWidget(done, info.indent.length) }).range(
         line.from,
         line.from + info.prefixLen
       )
@@ -286,18 +261,13 @@ function build(state: EditorState): Built {
       }
     }
   }
-  flushHidden()
-
   return { deco: Decoration.set(ranges, true), atomic: Decoration.set(atomic, true) }
 }
 
 const decoField = StateField.define<Built>({
   create: build,
   update(value, tr) {
-    const relevant =
-      tr.docChanged ||
-      tr.selection ||
-      tr.effects.some((e) => e.is(setShowDone) || e.is(addFading) || e.is(clearFading))
+    const relevant = tr.docChanged || tr.selection || tr.effects.some((e) => e.is(addFading) || e.is(clearFading))
     return relevant ? build(tr.state) : value
   },
   provide: (f) => [
@@ -306,61 +276,4 @@ const decoField = StateField.define<Built>({
   ]
 })
 
-/**
- * If the caret ended up on a line that just got hidden (completed item, hide-completed on),
- * move it to the end of the closest visible line above (or the start of the one below);
- * otherwise the browser draws it in a meaningless spot.
- */
-export function keepCaretVisible(view: EditorView): void {
-  const { state } = view
-  if (state.field(showDoneField)) return
-  const doc = state.doc
-  const lines = doc.toJSON()
-  const own = owners(lines)
-  const fading = new Set(state.field(fadingField).map((f) => doc.lineAt(f.pos).number - 1))
-  const hidden = (i: number) => {
-    const t = own[i] >= 0 ? own[i] : i
-    return classify(lines[t]).done && !fading.has(t)
-  }
-  const cur = doc.lineAt(state.selection.main.head).number - 1
-  if (!hidden(cur)) return
-  for (let i = cur - 1; i >= 0; i--) {
-    if (!hidden(i)) return view.dispatch({ selection: { anchor: doc.line(i + 1).to } })
-  }
-  for (let i = cur + 1; i < lines.length; i++) {
-    if (!hidden(i)) {
-      const l = doc.line(i + 1)
-      return view.dispatch({ selection: { anchor: l.from + classify(l.text).prefixLen } })
-    }
-  }
-}
-
-/**
- * Deleting into completed items that are hidden would remove tasks you can't see.
- * Instead, the first delete that would touch them just reveals completed items;
- * the next one deletes, now visibly.
- */
-const revealBeforeDelete = EditorState.transactionFilter.of((tr) => {
-  if (!tr.docChanged || !tr.isUserEvent('delete')) return tr
-  const state = tr.startState
-  if (state.field(showDoneField)) return tr
-  const doc = state.doc
-  const lines = doc.toJSON()
-  const own = owners(lines)
-  const fading = new Set(state.field(fadingField).map((f) => doc.lineAt(f.pos).number - 1))
-  let touchesHidden = false
-  tr.changes.iterChangedRanges((fromA, toA) => {
-    if (touchesHidden) return
-    const first = doc.lineAt(Math.max(0, fromA - 1)).number - 1
-    const last = doc.lineAt(Math.min(doc.length, toA + 1)).number - 1
-    for (let i = first; i <= last; i++) {
-      const t = own[i] >= 0 ? own[i] : i
-      if (!classify(lines[t]).done || fading.has(t)) continue
-      const l = doc.line(i + 1)
-      if (fromA <= l.to && toA >= l.from) touchesHidden = true
-    }
-  })
-  return touchesHidden ? { effects: setShowDone.of(true) } : tr
-})
-
-export const decorations = [showDoneField, fadingField, decoField, revealBeforeDelete]
+export const decorations = [fadingField, decoField]

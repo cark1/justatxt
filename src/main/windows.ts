@@ -408,19 +408,13 @@ export function setupIpc(): void {
     if (/^(https?:|mailto:)/i.test(url)) void shell.openExternal(url)
   })
 
-  ipcMain.on('title-menu', (e, state?: { showDone?: boolean }) => {
+  ipcMain.on('title-menu', (e) => {
     const doc = docOf(e)
     if (!doc?.path) return
     const send = (type: string, payload: unknown = null) => doc.win.webContents.send('cmd', { rid: 0, type, payload })
     Menu.buildFromTemplate([
       { label: 'Rename', click: () => send('rename') },
       { type: 'separator' },
-      {
-        label: 'Show completed',
-        type: 'checkbox',
-        checked: !!state?.showDone,
-        click: (mi) => send('set-show-done', mi.checked)
-      },
       {
         label: 'Keep on top',
         type: 'checkbox',

@@ -3,7 +3,7 @@ import type { Api, Cmd } from '../../preload'
 /** In-browser stand-in for the Electron bridge, so the editor can be previewed with `npm run dev` in a browser. */
 const SAMPLE = `# Work
 - [ ] prepare the demo
-- [x] reply to Marco
+- [ ] reply to Marco
 - [ ] read [article](https://example.com)
 
 # Home
