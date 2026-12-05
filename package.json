@@ -21,19 +21,24 @@
     "files": [
       "out/**"
     ],
+    "electronLanguages": [
+      "en"
+    ],
     "mac": {
       "category": "public.app-category.productivity",
       "target": [
         {
           "target": "dmg",
           "arch": [
-            "universal"
+            "arm64",
+            "x64"
           ]
         },
         {
           "target": "zip",
           "arch": [
-            "universal"
+            "arm64",
+            "x64"
           ]
         }
       ],
@@ -42,14 +47,14 @@
       },
       "icon": "build/icon.png",
       "hardenedRuntime": true,
-      "artifactName": "Just-a-txt-mac-${version}.${ext}"
+      "artifactName": "Just-a-txt-mac-${version}-${arch}.${ext}"
     },
     "directories": {
       "buildResources": "build"
     },
     "dmg": {
       "title": "${productName} ${version}",
-      "artifactName": "Just-a-txt-mac.${ext}"
+      "artifactName": "Just-a-txt-mac-${arch}.${ext}"
     },
     "publish": [
       {
@@ -61,6 +66,9 @@
     ]
   },
   "devDependencies": {
+    "@codemirror/commands": "^6.11.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.15",
     "@types/node": "^26.6.6",
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
@@ -70,9 +78,6 @@
     "vitest": "^5.1.1"
   },
   "dependencies": {
-    "@codemirror/commands": "^6.11.1",
-    "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.43.15",
     "electron-updater": "^6.8.11"
   }
 }

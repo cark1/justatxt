@@ -468,6 +468,15 @@ body {
   color: var(--intro-muted);
 }
 
+.meta a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+.meta a:hover {
+  color: var(--intro-fg, inherit);
+}
+
 .hint {
   margin: 18px 0 0;
   font-size: 13px;

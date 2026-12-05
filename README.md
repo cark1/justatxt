@@ -18,7 +18,7 @@ On first launch the app asks where to create the `justatxt` folder, offering iCl
 npm install
 npm run dev      # the app in development (the renderer also opens at http://localhost:5173 with fake data)
 npm test         # tests for the logic (parsing, moves, cloud folder detection)
-npm run dist     # builds dist/Just-a-txt-mac.dmg (universal), unsigned
+npm run dist     # builds dist/Just-a-txt-mac-arm64.dmg and -x64.dmg, unsigned
 npm run release  # signs, notarizes and uploads a draft release to GitHub
 ```
 
@@ -62,4 +62,4 @@ Closing a window saves it; a file that is empty when closed is deleted. The list
 2. `npm run release` — signs with the Developer ID certificate, notarizes (the `justatxtnotarytool` profile of `notarytool`) and uploads the DMG, the zip and `latest-mac.yml` to a **draft release** on GitHub.
 3. On GitHub, check the draft and publish it.
 
-Installed apps check for updates at launch and every 6 hours, download them in the background and install them on quit (or right away from "Restart to update" in the menu). The website always downloads `releases/latest/download/Just-a-txt-mac.dmg`.
+Installed apps check for updates at launch and every 6 hours, download them in the background and install them on quit (or right away from "Restart to update" in the menu). The website always downloads `releases/latest/download/Just-a-txt-mac-arm64.dmg` (Apple Silicon) or `Just-a-txt-mac-x64.dmg` (Intel): one app per chip, half the size of a universal one.

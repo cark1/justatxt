@@ -25,7 +25,7 @@ const WELCOME = `# Start here
 - [ ] Every file is plain Markdown saved as .txt
 - [ ] Open it anywhere: TextEdit, Obsidian, VS Code
 - [ ] Lives in the menu bar and opens instantly
-- [ ] Download it for your Mac → [Just a txt](https://github.com/cark1/justatxt/releases/latest/download/Just-a-txt-mac.dmg)
+- [ ] Download it for your Mac → [Just a txt](https://github.com/cark1/justatxt/releases/latest/download/Just-a-txt-mac-arm64.dmg)
 `
 
 /** The app's own todo list: what's done and what's next. */
