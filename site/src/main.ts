@@ -3,12 +3,12 @@ import './site.css'
 import { createEditor } from '../../src/renderer/src/editor/editor'
 
 /** The demo file: it explains the app by being an example of it. */
-const WELCOME = `# Start here
+const WELCOME = `# 👋 Start here
 - [ ] Click a checkbox to complete a task
 - [ ] A completed task leaves the file: what you see is what is left to do
 - [ ] Press Enter at the end of this line to add a task
 
-# Write
+# ✍️ Write
 - [ ] Type # at the start of a line for a new group
 - [ ] Type [] to start a new task
 - [ ] Shift + Enter adds a second line
@@ -16,42 +16,27 @@ const WELCOME = `# Start here
 - [ ] Type -> and it turns into an arrow
 - [ ] Select a word and paste a URL to make a [link](https://github.com/cark1/justatxt)
 
-# Organize
+# 🗂️ Organize
 - [ ] Drag the handle on the right of a line to reorder
 - [ ] ⌘↑ and ⌘↓ move a task, or a whole group from its title
 - [ ] ⌘↵ checks the task under the cursor
 
-# It's just a txt
+# 📄 It's just a txt
 - [ ] Every file is plain Markdown saved as .txt
 - [ ] Open it anywhere: TextEdit, Obsidian, VS Code
 - [ ] Lives in the menu bar and opens instantly
 - [ ] Download it for your Mac → [Just a txt](https://github.com/cark1/justatxt/releases/latest/download/Just-a-txt-mac-arm64.dmg)
 `
 
-/** The app's own todo list: what's done and what's next. */
-const ROADMAP = `# Todo
-- [x] Groups with # and tasks with []
-- [x] Check a task and it leaves the file
-- [x] Drag and drop tasks and groups
-- [x] Move tasks and groups with ⌘↑ / ⌘↓
-- [x] Multi-line tasks with Shift + Enter
-- [x] Paste a URL on a word to make a link
-- [x] -> turns into →
-- [x] Autosave to plain .txt files
-- [x] Lives in the menu bar, opens instantly
-- [x] Rename a file from its title
-- [x] Keep a window on top
-- [x] Move to Trash
-- [x] Choose the folder
-- [x] Open at login
-- [x] Dark mode
+/** The app's own todo list: what's next. */
+const ROADMAP = `# 🚀 Todo
 - [ ] Allow nested tasks?
 - [ ] Templates → create + use
 - [ ] Font size → 3 steps
 `
 
 /** The website's own list. */
-const WEBSITE = `# Website
+const WEBSITE = `# 🌐 Website
 - [ ] Easter eggs in the menu bar and in the site menu
 - [ ] Align the files
 - [ ] Test on mobile
@@ -74,8 +59,8 @@ const defaults = (): DemoFile[] => [
   { id: 'website', name: 'Website', content: WEBSITE }
 ]
 
-const FILES_STORE = 'justatxt-demo-files-v5' // bump when the default files change
-const TRASH_STORE = 'justatxt-demo-trash-v5'
+const FILES_STORE = 'justatxt-demo-files-v7' // bump when the default files change
+const TRASH_STORE = 'justatxt-demo-trash-v7'
 
 const read = (k: string) => {
   try {
