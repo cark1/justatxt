@@ -91,13 +91,14 @@ body {
 .mb-right {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
 }
 
+/* same distance between every icon, whether it is a button or not */
 .mb-status {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .mb-status svg {
@@ -113,6 +114,8 @@ body {
   border-radius: 5px;
   background: transparent;
   color: inherit;
+  /* the hover area is wider than the 16px icon: it must not push the neighbours away */
+  margin: 0 -7px;
 }
 
 /* show the moon in light mode (go dark), the sun in dark mode (go light) */
@@ -789,6 +792,12 @@ body {
     height: auto;
   }
 
+  /* never shorter than the screen, even with every window closed */
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
   .mb-status svg:first-child {
     display: none;
   }
@@ -896,6 +905,8 @@ body {
   .trash-icon {
     order: 9;
     align-self: flex-end;
+    /* stays at the bottom, level with the folder, when the page is shorter than the screen */
+    margin-top: auto;
   }
 
   .finder,
