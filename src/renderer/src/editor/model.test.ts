@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classify, findLinks, isUrl, itemSpan, moveGroup, moveItem, owners, snapItemDrop, toggleTask } from './model'
+import { classify, cleanUrl, findLinks, linkSafeDelete, isUrl, itemSpan, moveGroup, moveItem, owners, snapItemDrop, toggleTask } from './model'
 
 const doc = (s: string) => s.split('\n')
 const text = (ls: string[]) => ls.join('\n')
@@ -162,5 +162,48 @@ describe('removing a checked item', () => {
   })
   it('leaves the blank line before the next group', () => {
     expect(without('# A\n- [ ] a\n\n# B', 1)).toBe('# A\n\n# B')
+  })
+})
+
+describe('deleting around a link', () => {
+  const T = 'see [docs](https://a.b) now' // "[" at 4, label 5..9, link ends at 23
+  const del = (from: number, to: number) => {
+    const r = linkSafeDelete(T, from, to)
+    if (!r) return T.slice(0, from) + T.slice(to)
+    return r.reduceRight((t, x) => t.slice(0, x.from) + t.slice(x.to), T)
+  }
+  it('leaves plain deletions alone', () => {
+    expect(linkSafeDelete(T, 0, 3)).toBeNull()
+    expect(linkSafeDelete(T, 6, 8)).toBeNull()
+    expect(linkSafeDelete(T, 2, 25)).toBeNull()
+  })
+  it('deletes only the visible letters when the selection ends past the link', () => {
+    expect(del(7, 25)).toBe('see [do](https://a.b)ow')
+  })
+  it('deletes only the visible letters when the selection starts before the link', () => {
+    expect(del(2, 7)).toBe('se[cs](https://a.b) now')
+  })
+  it('removes the whole link with its last letter', () => {
+    expect(linkSafeDelete('a [x](https://a.b) b', 3, 4)).toEqual([{ from: 2, to: 18 }])
+    expect(del(5, 9)).toBe('see  now')
+    expect(del(5, 25)).toBe('see ow')
+  })
+  it('does not delete the hidden part on its own', () => {
+    expect(linkSafeDelete(T, 9, 23)).toEqual([])
+  })
+})
+
+describe('cleanUrl', () => {
+  it('accepts urls and completes bare domains', () => {
+    expect(cleanUrl(' https://a.b/c ')).toBe('https://a.b/c')
+    expect(cleanUrl('www.a.b')).toBe('https://www.a.b')
+    expect(cleanUrl('example.com/x')).toBe('https://example.com/x')
+    expect(cleanUrl('mailto:me@a.b')).toBe('mailto:me@a.b')
+  })
+  it('refuses what cannot be a link', () => {
+    expect(cleanUrl('')).toBeNull()
+    expect(cleanUrl('two words')).toBeNull()
+    expect(cleanUrl('a.b/(x)')).toBeNull()
+    expect(cleanUrl('hello')).toBeNull()
   })
 })

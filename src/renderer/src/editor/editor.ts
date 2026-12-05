@@ -2,7 +2,18 @@ import { EditorState, Prec, Transaction } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { decorations, settleFading } from './decorations'
-import { arrowReplace, caretGuard, domHandlers, headingSpace, editorKeymap, groupTrigger, taskTrigger } from './commands'
+import {
+  arrowReplace,
+  caretGuard,
+  domHandlers,
+  headingSpace,
+  editorKeymap,
+  groupTrigger,
+  linkCaret,
+  linkDelete,
+  taskTrigger
+} from './commands'
+import { linkPopup } from './linkPopup'
 import { installDragDrop } from './dragdrop'
 
 export interface EditorHooks {
@@ -36,9 +47,13 @@ export function createEditor(parent: HTMLElement, hooks: EditorHooks) {
     taskTrigger,
     groupTrigger,
     caretGuard,
+    // filters run last to first: the caret is settled after a deletion was adjusted
+    linkCaret,
+    linkDelete,
     arrowReplace,
     headingSpace,
     domHandlers({ openLink: hooks.openLink }),
+    linkPopup({ openLink: hooks.openLink }),
     decorations,
     EditorView.updateListener.of((u) => {
       if (u.docChanged && !u.transactions.every((t) => t.annotation(external) === 'external')) hooks.onChange()

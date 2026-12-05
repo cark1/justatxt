@@ -42,7 +42,7 @@ JUSTATXT_USER_DATA=/tmp/justatxt-test npm run dev
 | Check an item | it fades out and is removed from the file; ⌘Z brings it back |
 | ⌘↑ / ⌘↓ (or ⌥↑ / ⌥↓) | moves the item; on a title, moves the whole group |
 | Handle on the left (hover) | drag and drop items and groups |
-| Select a word + ⌘V a URL | becomes a link; ⌘-click to open it |
+| Select a word + ⌘V a URL | becomes a link: click to open it, hover to see or change the address |
 | ⌘N | new file (`YYYY-MM-DD_HHmm.txt`) |
 | Click the title | renames the file |
 

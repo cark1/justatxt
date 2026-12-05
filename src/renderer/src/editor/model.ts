@@ -88,6 +88,48 @@ export function findLinks(text: string): LinkSpan[] {
   return out.sort((a, b) => a.from - b.from)
 }
 
+/**
+ * What a deletion of `from..to` should really remove on a line with links, whose "[" and "](url)"
+ * are not shown: what is visible only, and the whole link once nothing of its label is left.
+ * Returns the ranges to delete, or null when the deletion is fine as it is.
+ */
+export function linkSafeDelete(text: string, from: number, to: number): { from: number; to: number }[] | null {
+  let a = from
+  let b = to
+  const keep: { from: number; to: number }[] = []
+  for (const l of findLinks(text)) {
+    if (!l.markdown || to <= l.from || from >= l.to) continue
+    if (from <= l.from && to >= l.to) continue
+    if (from <= l.labelFrom && to >= l.labelTo) {
+      a = Math.min(a, l.from)
+      b = Math.max(b, l.to)
+    } else {
+      keep.push({ from: l.from, to: l.labelFrom }, { from: l.labelTo, to: l.to })
+    }
+  }
+  if (a === from && b === to && !keep.length) return null
+  const out: { from: number; to: number }[] = []
+  let at = a
+  for (const k of keep) {
+    if (k.to <= at || k.from >= b) continue
+    if (k.from > at) out.push({ from: at, to: k.from })
+    at = Math.max(at, k.to)
+  }
+  if (at < b) out.push({ from: at, to: b })
+  return out.length === 1 && out[0].from === from && out[0].to === to ? null : out
+}
+
+/**
+ * A URL as typed in the link popup, made usable ("example.com" gets https://);
+ * null when it cannot be one.
+ */
+export function cleanUrl(s: string): string | null {
+  const t = s.trim()
+  if (!t || /[\s()]/.test(t)) return null
+  if (isUrl(t)) return normalizeUrl(t)
+  return /^[^\s.]+\.[^\s]+$/.test(t) ? `https://${t}` : null
+}
+
 export function normalizeUrl(s: string): string {
   return /^www\./i.test(s) ? `https://${s}` : s
 }

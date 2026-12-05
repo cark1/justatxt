@@ -7,6 +7,7 @@ import {
   continuationIndent,
   findLinks,
   isUrl,
+  linkSafeDelete,
   moveGroup,
   moveItem,
   normalizeUrl,
@@ -156,6 +157,12 @@ function backspace(view: EditorView): boolean {
   const { state } = view
   const sel = state.selection.main
   if (!sel.empty) return false
+  // right after a link: its last letter goes, not the hidden "](url)"
+  const after = linksOn(state, sel.head).find((l) => l.to === sel.head)
+  if (after) {
+    view.dispatch({ changes: { from: after.labelTo - 1, to: after.labelTo }, scrollIntoView: true, userEvent: 'delete.backward' })
+    return true
+  }
   const { line, info, ownerInfo } = context(state, sel.head)
   if (ownerInfo && sel.head === line.from + info.indent.length) {
     view.dispatch({ changes: { from: line.from - 1, to: sel.head }, userEvent: 'delete' })
@@ -166,6 +173,17 @@ function backspace(view: EditorView): boolean {
     changes: { from: line.from + info.indent.length, to: line.from + info.prefixLen, insert: '' },
     userEvent: 'delete'
   })
+  return true
+}
+
+/** Delete right before a link removes its first letter, not the hidden "[". */
+function deleteForward(view: EditorView): boolean {
+  const { state } = view
+  const sel = state.selection.main
+  if (!sel.empty) return false
+  const before = linksOn(state, sel.head).find((l) => l.from === sel.head)
+  if (!before) return false
+  view.dispatch({ changes: { from: before.labelFrom, to: before.labelFrom + 1 }, userEvent: 'delete.forward' })
   return true
 }
 
@@ -193,6 +211,7 @@ export function editorKeymap(actions: { newFile: () => void }): KeyBinding[] {
     { key: 'Enter', run: enter },
     { key: 'Shift-Enter', run: shiftEnter },
     { key: 'Backspace', run: backspace },
+    { key: 'Delete', run: deleteForward },
     { key: 'Mod-Enter', run: toggleLine, preventDefault: true },
     { key: 'Mod-n', run: () => (actions.newFile(), true), preventDefault: true }
   ]
@@ -275,6 +294,90 @@ export const arrowReplace = EditorView.inputHandler.of((view, from, to, text) =>
   return true
 })
 
+// ---------- links: "[label](url)" shows as its label only, edited in place ----------
+
+/** The markdown links on the line containing `pos`, in document positions. */
+function linksOn(state: EditorState, pos: number) {
+  const line = state.doc.lineAt(pos)
+  const info = classify(line.text)
+  return findLinks(line.text)
+    .filter((l) => l.markdown && l.from >= info.prefixLen)
+    .map((l) => ({
+      from: line.from + l.from,
+      to: line.from + l.to,
+      labelFrom: line.from + l.labelFrom,
+      labelTo: line.from + l.labelTo
+    }))
+}
+
+/**
+ * Both ends of a link have two caret positions that look the same (before/after the hidden
+ * syntax). The caret always takes the outer one, so typing next to a link does not extend it,
+ * and an arrow key from there steps over one visible letter instead of appearing stuck.
+ */
+export const linkCaret = EditorState.transactionFilter.of((tr) => {
+  if (!tr.selection) return tr
+  const sel = tr.newSelection.main
+  if (!sel.empty || tr.newSelection.ranges.length > 1) return tr
+  const keys = !tr.docChanged && tr.isUserEvent('select') && !tr.isUserEvent('select.pointer')
+  const prev = tr.startState.selection.main.head
+  for (const l of linksOn(tr.state, sel.head)) {
+    let target = -1
+    if (sel.head === l.labelTo) target = keys && prev === l.to ? (l.labelTo - 1 > l.labelFrom ? l.labelTo - 1 : l.from) : l.to
+    else if (sel.head === l.labelFrom)
+      target = keys && prev === l.from ? (l.labelFrom + 1 < l.labelTo ? l.labelFrom + 1 : l.to) : l.from
+    if (target >= 0) return [tr, { selection: EditorSelection.cursor(target), sequential: true }]
+  }
+  return tr
+})
+
+/**
+ * Deleting never leaves half a link behind: only visible letters go, and a link whose label
+ * lost its last letter disappears altogether.
+ */
+export const linkDelete = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || !tr.isUserEvent('delete')) return tr
+  const doc = tr.startState.doc
+  const dels: { from: number; to: number }[] = []
+  let pure = true
+  tr.changes.iterChanges((fromA, toA, _fb, _tb, inserted) => {
+    if (inserted.length) pure = false
+    dels.push({ from: fromA, to: toA })
+  })
+  if (!pure) return tr
+  let changed = false
+  const out: { from: number; to: number }[] = []
+  for (const d of dels) {
+    let pieces = [d]
+    // links never span lines: only the first and last line of a deletion can hold a cut one
+    const first = doc.lineAt(d.from)
+    const last = doc.lineAt(d.to)
+    for (const line of first.number === last.number ? [first] : [last, first]) {
+      pieces = pieces.flatMap((p) => {
+        const a = Math.max(p.from, line.from)
+        const b = Math.min(p.to, line.to)
+        if (a >= b) return [p]
+        const safe = linkSafeDelete(line.text, a - line.from, b - line.from)
+        if (!safe) return [p]
+        changed = true
+        const inLine = safe.map((x) => ({ from: x.from + line.from, to: x.to + line.from }))
+        return [{ from: p.from, to: a }, ...inLine, { from: b, to: p.to }]
+      })
+    }
+    out.push(...pieces.filter((p) => p.to > p.from))
+  }
+  if (!changed) return tr
+  out.sort((x, y) => x.from - y.from)
+  const changes = tr.startState.changes(out)
+  const anchor = Math.min(dels[0].from, out.length ? out[0].from : dels[0].from)
+  return {
+    changes,
+    selection: EditorSelection.cursor(changes.mapPos(anchor, -1)),
+    scrollIntoView: true,
+    userEvent: 'delete'
+  }
+})
+
 /** "#Titolo" typed at line start gets the space Markdown needs: "# Titolo". */
 export const headingSpace = EditorState.transactionFilter.of((tr) => {
   if (!tr.docChanged || !tr.isUserEvent('input.type')) return tr
@@ -333,35 +436,18 @@ export function domHandlers(actions: { openLink: (url: string) => void }) {
       })
       return true
     },
-    /** ⌘-click opens links. */
-    mousedown(e, view) {
-      if (!e.metaKey || e.button !== 0) return false
+    /** A click on a link opens it (a drag across it still selects text). */
+    click(e, view) {
+      if (e.button !== 0 || e.shiftKey || e.altKey || !view.state.selection.main.empty) return false
+      if (!(e.target as HTMLElement).closest?.('.cm-link')) return false
       const pos = view.posAtCoords({ x: e.clientX, y: e.clientY })
       if (pos === null) return false
       const line = view.state.doc.lineAt(pos)
-      const off = pos - line.from
-      const hit = findLinkAt(line.text, off)
+      const hit = findLinks(line.text).find((x) => pos - line.from >= x.from && pos - line.from <= x.to)
       if (!hit) return false
       e.preventDefault()
-      actions.openLink(hit)
+      actions.openLink(hit.url)
       return true
-    },
-    keydown(e, view) {
-      if (e.key === 'Meta') view.dom.classList.add('meta-down')
-      return false
-    },
-    keyup(e, view) {
-      if (e.key === 'Meta') view.dom.classList.remove('meta-down')
-      return false
-    },
-    blur(_e, view) {
-      view.dom.classList.remove('meta-down')
-      return false
     }
   })
-}
-
-function findLinkAt(text: string, off: number): string | null {
-  const l = findLinks(text).find((x) => off >= x.from && off <= x.to)
-  return l ? l.url : null
 }

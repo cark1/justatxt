@@ -172,8 +172,7 @@ class HandleWidget extends WidgetType {
 
 const hide = Decoration.replace({})
 const groupLine = Decoration.line({ class: 'cm-group' })
-const linkMark = Decoration.mark({ class: 'cm-link', attributes: { title: '⌘-click to open' } })
-const rawLinkMark = Decoration.mark({ class: 'cm-link-raw' })
+const linkMark = Decoration.mark({ class: 'cm-link' })
 
 interface Built {
   deco: DecorationSet
@@ -184,7 +183,6 @@ function build(state: EditorState): Built {
   const ranges: Range<Decoration>[] = []
   const atomic: Range<Decoration>[] = []
   const fading = new Set(state.field(fadingField).map((f) => state.doc.lineAt(f.pos).from))
-  const sel = state.selection.main
   const doc = state.doc
 
   const own = owners(doc.toJSON())
@@ -251,14 +249,11 @@ function build(state: EditorState): Built {
         ranges.push(linkMark.range(from, to))
         continue
       }
-      const editing = sel.from <= to && sel.to >= from
-      if (editing) {
-        ranges.push(rawLinkMark.range(from, to))
-      } else {
-        ranges.push(hide.range(from, line.from + link.labelFrom))
-        ranges.push(linkMark.range(line.from + link.labelFrom, line.from + link.labelTo))
-        ranges.push(hide.range(line.from + link.labelTo, to))
-      }
+      // "[" and "](url)" never show: the label is the link, edited in place like any text
+      const open = hide.range(from, line.from + link.labelFrom)
+      const close = hide.range(line.from + link.labelTo, to)
+      ranges.push(open, linkMark.range(line.from + link.labelFrom, line.from + link.labelTo), close)
+      atomic.push(open, close)
     }
   }
   return { deco: Decoration.set(ranges, true), atomic: Decoration.set(atomic, true) }
@@ -267,7 +262,7 @@ function build(state: EditorState): Built {
 const decoField = StateField.define<Built>({
   create: build,
   update(value, tr) {
-    const relevant = tr.docChanged || tr.selection || tr.effects.some((e) => e.is(addFading) || e.is(clearFading))
+    const relevant = tr.docChanged || tr.effects.some((e) => e.is(addFading) || e.is(clearFading))
     return relevant ? build(tr.state) : value
   },
   provide: (f) => [

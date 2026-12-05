@@ -280,13 +280,97 @@ body.is-dragging * {
   text-underline-offset: 2px;
 }
 
-.meta-down .cm-link {
+.cm-link {
   cursor: pointer;
+}
+
+.cm-link:hover {
   text-decoration-color: var(--accent);
 }
 
-.cm-link-raw {
+/* shown under a link on hover: where it goes, and a way to change it */
+.link-pop {
+  position: fixed;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 3px 4px 3px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18), 0 0 0 0.5px var(--border);
+  font-size: 12px;
+  line-height: 22px;
+  animation: link-pop-in 0.12s ease-out;
+}
+
+@keyframes link-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+.link-pop[hidden] {
+  display: none;
+}
+
+.link-pop-url {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.link-pop-url:hover {
+  color: var(--accent);
+}
+
+.link-pop-edit {
+  flex: none;
+  margin-left: 4px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-pop-edit:hover {
+  background: var(--faint);
+  color: var(--fg);
+}
+
+.link-pop-input {
+  width: 260px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+}
+
+.link-pop.is-invalid {
+  animation: link-pop-no 0.3s;
+}
+
+@keyframes link-pop-no {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
 }
 
 /* drag handle */

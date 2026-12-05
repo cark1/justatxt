@@ -83,7 +83,7 @@ function shortcutsMenu(): MenuItemConstructorOptions[] {
     note('[]  at line start — new item'),
     note('->  becomes →'),
     note('Paste a URL on selected text — link'),
-    note('⌘-click a link — open it'),
+    note('Click a link — open it; hover to change it'),
     { type: 'separator' },
     head('Keys'),
     key('New item (on an item or title)', 'Enter'),
