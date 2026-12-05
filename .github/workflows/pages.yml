@@ -4,10 +4,12 @@ name: Deploy website
 on:
   push:
     branches: [main]
+    # Only what the site is built from: its own folder, plus the two pieces of the app the demo
+    # imports (the editor and the shared stylesheet) and the installed dependencies.
     paths:
       - 'site/**'
-      - 'src/renderer/**'
-      - 'package.json'
+      - 'src/renderer/src/editor/**'
+      - 'src/renderer/src/styles.css'
       - 'package-lock.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
