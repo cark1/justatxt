@@ -1,6 +1,7 @@
 import '../../src/renderer/src/styles.css'
 import './site.css'
 import { createEditor } from '../../src/renderer/src/editor/editor'
+import { createTune } from './tune'
 
 /** The demo file: it explains the app by being an example of it. */
 const WELCOME = `# 👋 Start here
@@ -753,10 +754,33 @@ toast.addEventListener('click', (e) => {
 
 const trayBtn = document.getElementById('tray')!
 const trayMenu = document.getElementById('tray-menu')!
+const volumeBtn = document.getElementById('volume')!
+const volumePop = document.getElementById('volume-pop')!
+const wifiBtn = document.getElementById('wifi')!
+const wifiPop = document.getElementById('wifi-pop')!
+const batteryBtn = document.getElementById('battery')!
+const batteryPop = document.getElementById('battery-pop')!
 function closeMenus() {
   trayMenu.hidden = true
   trayMenu.querySelectorAll('.has-sub').forEach((x) => x.classList.remove('open'))
   document.querySelectorAll<HTMLElement>('.more-menu').forEach((m) => (m.hidden = true))
+  volumePop.hidden = true
+  volumeBtn.setAttribute('aria-expanded', 'false')
+  wifiPop.hidden = true
+  wifiBtn.setAttribute('aria-expanded', 'false')
+  batteryPop.hidden = true
+  batteryBtn.setAttribute('aria-expanded', 'false')
+}
+/** Opens (or closes) a small panel under its menu bar icon, without leaving the screen. */
+function togglePop(btn: HTMLElement, pop: HTMLElement) {
+  const open = pop.hidden
+  closeMenus()
+  if (!open) return
+  const r = btn.getBoundingClientRect()
+  pop.hidden = false
+  const right = innerWidth - r.right - (pop.offsetWidth - r.width) / 2
+  pop.style.right = `${Math.max(8, right)}px`
+  btn.setAttribute('aria-expanded', 'true')
 }
 trayBtn.addEventListener('click', (e) => {
   e.stopPropagation()
@@ -818,11 +842,76 @@ syncAppearance()
 // clicking anything else in the menu bar makes the icon wiggle: "it's me you want"
 document.getElementById('menubar')!.addEventListener('click', (e) => {
   const t = e.target as HTMLElement
-  if (t.closest('#tray, #tray-menu, #appearance')) return
+  if (t.closest('#tray, #tray-menu, #appearance, #volume, #volume-pop, #wifi, #wifi-pop, #battery, #battery-pop')) return
   trayBtn.classList.remove('wiggle')
   void trayBtn.offsetWidth
   trayBtn.classList.add('wiggle')
 })
+
+// ---------- easter egg: the sound is off; turn it up and a tune plays ----------
+
+const tune = createTune()
+const volumeSlider = document.getElementById('volume-slider') as HTMLInputElement
+
+volumeBtn.addEventListener('click', (e) => {
+  e.stopPropagation()
+  tune.unlock() // sound is only allowed after a click: this is the one
+  togglePop(volumeBtn, volumePop)
+})
+volumePop.addEventListener('click', (e) => e.stopPropagation())
+volumeSlider.addEventListener('input', () => {
+  const v = Number(volumeSlider.value)
+  volumeSlider.style.setProperty('--p', `${v}%`) // the filled part of the track
+  const level = v === 0 ? 'off' : v < 50 ? 'low' : 'high'
+  volumeBtn.dataset.level = level
+  volumeBtn.setAttribute('aria-label', v === 0 ? 'Sound: off' : `Sound: ${v}%`)
+  tune.setVolume(v / 100)
+})
+
+// ---------- easter egg: turn the Wi-Fi off, nothing breaks ----------
+
+const wifiSwitch = document.getElementById('wifi-switch')!
+wifiBtn.addEventListener('click', (e) => {
+  e.stopPropagation()
+  togglePop(wifiBtn, wifiPop)
+})
+wifiPop.addEventListener('click', (e) => e.stopPropagation())
+wifiSwitch.addEventListener('click', () => {
+  const on = wifiSwitch.getAttribute('aria-checked') !== 'true'
+  wifiSwitch.setAttribute('aria-checked', String(on))
+  wifiBtn.dataset.on = String(on)
+  wifiBtn.setAttribute('aria-label', on ? 'Wi-Fi: justatxt-5G' : 'Wi-Fi: off')
+  wifiPop.classList.toggle('is-off', !on)
+})
+
+// ---------- easter egg: the battery in the menu bar is the visitor's own ----------
+
+type Battery = EventTarget & { level: number; charging: boolean }
+const batteryFill = document.getElementById('battery-fill')!
+const batteryLevel = document.getElementById('battery-level')!
+const batterySource = document.getElementById('battery-source')!
+
+function showBattery(level: number, charging: boolean) {
+  const pct = Math.round(level * 100)
+  batteryFill.setAttribute('width', String(Math.max(1.5, 18 * level)))
+  batteryBtn.classList.toggle('is-charging', charging)
+  batteryBtn.classList.toggle('is-low', !charging && pct <= 10)
+  batteryBtn.setAttribute('aria-label', `Battery: ${pct}%${charging ? ', charging' : ''}`)
+  batteryLevel.textContent = `${pct}%`
+  batterySource.textContent = `Power Source: ${charging ? 'Power Adapter' : 'Battery'}`
+}
+showBattery(0.82, false) // Safari and Firefox keep the battery to themselves: a likely one
+void (navigator as Navigator & { getBattery?: () => Promise<Battery> }).getBattery?.().then((b) => {
+  const sync = () => showBattery(b.level, b.charging)
+  b.addEventListener('levelchange', sync)
+  b.addEventListener('chargingchange', sync)
+  sync()
+})
+batteryBtn.addEventListener('click', (e) => {
+  e.stopPropagation()
+  togglePop(batteryBtn, batteryPop)
+})
+batteryPop.addEventListener('click', (e) => e.stopPropagation())
 
 // ---------- menu bar clock ----------
 

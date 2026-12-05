@@ -92,16 +92,6 @@ body {
 }
 
 /* same distance between every icon, whether it is a button or not */
-.mb-status {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.mb-status svg {
-  display: block;
-}
-
 .mb-btn {
   display: grid;
   place-items: center;
@@ -113,6 +103,250 @@ body {
   color: inherit;
   /* the hover area is wider than the 16px icon: it must not push the neighbours away */
   margin: 0 -7px;
+}
+
+/* the volume icon is 18px wide: same hover area and spacing as the others */
+#volume {
+  width: 32px;
+}
+
+#volume[data-level='off'] .vol-low,
+#volume[data-level='off'] .vol-high,
+#volume[data-level='low'] .vol-off,
+#volume[data-level='low'] .vol-high,
+#volume[data-level='high'] .vol-off {
+  display: none;
+}
+
+#wifi {
+  width: 32px;
+}
+
+#wifi[data-on='true'] .wifi-slash {
+  display: none;
+}
+
+#wifi[data-on='false'] .wifi-waves {
+  opacity: 0.4;
+}
+
+/* like the Wi-Fi panel of the macOS menu bar */
+.menu.wifi-pop {
+  top: 28px;
+  width: 250px;
+  max-width: calc(100vw - 16px);
+  padding: 9px 15px 11px;
+  color: var(--fg);
+}
+
+.wifi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wifi-head strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wifi-pop hr {
+  margin: 9px 0;
+}
+
+.wifi-pop .switch,
+.wifi-pop .switch:hover {
+  flex: none;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.45);
+  transition: background 0.15s;
+}
+
+.wifi-pop .switch::after {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+
+.wifi-pop .switch[aria-checked='true'],
+.wifi-pop .switch[aria-checked='true']:hover {
+  background: var(--accent);
+}
+
+.wifi-pop .switch[aria-checked='true']::after {
+  transform: translateX(16px);
+}
+
+.wifi-net {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.wifi-badge {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+
+.wifi-lock {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.wifi-note {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.wifi-pop.is-off .wifi-net,
+.wifi-pop:not(.is-off) .wifi-note {
+  display: none;
+}
+
+/* the battery icon is 26px wide */
+#battery {
+  width: 40px;
+}
+
+#battery:not(.is-charging) .battery-bolt {
+  display: none;
+}
+
+/* the bolt needs an edge to stand out from the charge behind it */
+.battery-bolt {
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 1.6;
+  paint-order: stroke;
+}
+
+.is-dark .battery-bolt {
+  stroke: rgba(40, 40, 40, 0.9);
+}
+
+#battery.is-low #battery-fill {
+  fill: #ff3b30;
+}
+
+.menu.battery-pop {
+  top: 28px;
+  min-width: 0;
+  width: 250px;
+  max-width: calc(100vw - 16px);
+  padding: 9px 15px 11px;
+  color: var(--fg);
+}
+
+.battery-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.battery-head span {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.battery-pop p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+.battery-pop hr {
+  margin: 9px 0;
+}
+
+/* like the Sound panel of the macOS menu bar */
+.menu.volume-pop {
+  top: 28px;
+  min-width: 0;
+  padding: 9px 15px 11px; /* the same inset as the text of the other menu */
+  color: var(--fg);
+}
+
+.volume-pop strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.volume-row svg {
+  flex: none;
+}
+
+.volume-pop input {
+  --p: 0%;
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  width: 210px;
+  max-width: calc(100vw - 120px);
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.volume-pop input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--p), rgba(127, 127, 127, 0.35) var(--p));
+}
+
+.volume-pop input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.volume-pop input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(127, 127, 127, 0.35);
+}
+
+.volume-pop input::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.volume-pop input::-moz-range-thumb {
+  width: 24px;
+  height: 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.volume-pop input:focus {
+  outline: none;
 }
 
 /* show the moon in light mode (go dark), the sun in dark mode (go light) */
@@ -753,10 +987,6 @@ body {
   body {
     min-height: 100vh;
     min-height: 100dvh;
-  }
-
-  .mb-status svg:first-child {
-    display: none;
   }
 
   #desktop {
