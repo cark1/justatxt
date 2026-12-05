@@ -477,12 +477,6 @@ body {
   color: var(--intro-fg, inherit);
 }
 
-.hint {
-  margin: 18px 0 0;
-  font-size: 13px;
-  color: var(--intro-muted);
-}
-
 /* ---------- the app window ---------- */
 
 /* windows open inside this slot and cascade from its corner, like new macOS windows */
@@ -833,8 +827,15 @@ body {
 
   .desk-icon {
     position: static;
-    align-self: flex-start;
-    order: -1;
+  }
+
+  /* the folder sits at the bottom left, level with the Trash on the right */
+  #folder {
+    position: absolute;
+    top: auto;
+    right: auto;
+    left: 16px;
+    bottom: 40px;
   }
 
   /* narrow screens: menus fit the width, submenus unfold inline */
@@ -902,6 +903,11 @@ body {
     position: static;
     width: 100%;
     order: 0;
+  }
+
+  /* opens right above its folder */
+  .finder {
+    order: 8;
   }
 
   .textedit {
