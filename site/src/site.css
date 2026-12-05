@@ -411,11 +411,6 @@ body {
   color: var(--intro-fg);
 }
 
-.intro-icon {
-  display: block;
-  margin-bottom: 14px;
-}
-
 .intro h1 {
   margin: 0;
   font-size: 44px;
@@ -674,6 +669,7 @@ body {
 .desk-icon,
 .file {
   touch-action: none;
+  -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-user-drag: none;
@@ -789,7 +785,6 @@ body {
     height: auto;
   }
 
-  .mb-left span,
   .mb-status svg:first-child {
     display: none;
   }
@@ -878,8 +873,9 @@ body {
     font-size: 21px;
   }
 
+  /* files dragged out of the folder line up above it */
   #desk-files {
-    order: -1;
+    order: 7;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -908,6 +904,17 @@ body {
   /* opens right above its folder */
   .finder {
     order: 8;
+  }
+
+  .textedit {
+    order: 6;
+  }
+
+  /* what gets scrolled into view stays clear of the screen edges */
+  .window,
+  .finder,
+  .textedit {
+    scroll-margin: 16px;
   }
 
   .textedit {

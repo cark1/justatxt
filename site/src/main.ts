@@ -98,6 +98,12 @@ const saveFiles = () => {
 const desktop = document.getElementById('desktop')!
 const isWide = () => matchMedia('(min-width: 900px)').matches
 
+/** On a phone the page scrolls: what was just opened is brought into view. */
+function reveal(el: HTMLElement) {
+  if (isWide()) return
+  requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))
+}
+
 // ---------- press-and-drag: a press that moves becomes a drag, otherwise it's a click ----------
 
 interface DragHandlers {
@@ -386,7 +392,7 @@ function renderFileLists() {
       b.className = 'file' + (f === rawFile ? ' is-open' : '')
       b.innerHTML = `${docIcon}<span></span>`
       b.querySelector('span')!.textContent = `${f.name}.txt`
-      b.addEventListener('click', () => openRaw(f))
+      b.addEventListener('click', () => (openRaw(f), reveal(rawWin)))
       dragFile(
         b,
         f,
@@ -409,7 +415,7 @@ function renderFileLists() {
       b.setAttribute('aria-checked', String(openWins.has(f.id)))
       b.innerHTML = '<span class="check">✓</span><span></span>'
       b.lastElementChild!.textContent = f.name
-      b.addEventListener('click', () => openAppWindow(f))
+      b.addEventListener('click', () => reveal(openAppWindow(f).el))
       return b
     })
   )
@@ -450,6 +456,7 @@ const showFolder = () => {
   folderIcon.classList.add('is-selected')
   finder.hidden = false
   raise(finder)
+  reveal(finder)
 }
 folderIcon.addEventListener('click', (e) => {
   e.stopPropagation()
@@ -470,7 +477,6 @@ function clampToDesktop(x: number, y: number, w = 96, h = 86) {
 }
 
 function dropOnDesktop(f: DemoFile, e: PointerEvent) {
-  if (!isWide()) return
   const d = desktop.getBoundingClientRect()
   if (!hit(desktop, e)) return
   f.desk = clampToDesktop(e.clientX - d.left - 48, e.clientY - d.top - 30)
@@ -490,8 +496,9 @@ function renderDesktopFiles() {
         b.querySelector('span')!.textContent = `${f.name}.txt`
         b.style.left = `${f.desk!.x}px`
         b.style.top = `${f.desk!.y}px`
-        b.addEventListener('click', () => openRaw(f))
+        b.addEventListener('click', () => (openRaw(f), reveal(rawWin)))
         let grab = { x: 0, y: 0 }
+        let from = { x: 0, y: 0 }
         let over: HTMLElement | null = null
         const targets = () => [
           { el: trashIcon, drop: moveToTrash },
@@ -503,13 +510,19 @@ function renderDesktopFiles() {
           start: (down) => {
             const r = b.getBoundingClientRect()
             grab = { x: down.clientX - r.left, y: down.clientY - r.top }
+            from = { x: down.clientX, y: down.clientY }
             b.classList.add('is-moving')
           },
           move: (e) => {
             const d = desktop.getBoundingClientRect()
             const p = clampToDesktop(e.clientX - d.left - grab.x, e.clientY - d.top - grab.y, b.offsetWidth, b.offsetHeight)
-            b.style.left = `${p.x}px`
-            b.style.top = `${p.y}px`
+            if (isWide()) {
+              b.style.left = `${p.x}px`
+              b.style.top = `${p.y}px`
+            } else {
+              // on a phone the icons sit in a row: this one follows the finger until it is dropped
+              b.style.translate = `${e.clientX - from.x}px ${e.clientY - from.y}px`
+            }
             const t = targets().find((t) => hit(t.el, e))?.el ?? null
             if (t !== over) {
               over?.classList.remove('drop-target')
@@ -521,9 +534,10 @@ function renderDesktopFiles() {
             over?.classList.remove('drop-target')
             over = null
             b.classList.remove('is-moving')
+            b.style.translate = ''
             const t = targets().find((t) => hit(t.el, e))
             if (t) t.drop(f)
-            else f.desk = { x: parseFloat(b.style.left), y: parseFloat(b.style.top) }
+            else if (isWide()) f.desk = { x: parseFloat(b.style.left), y: parseFloat(b.style.top) }
             saveFiles()
             renderFileLists()
           }
@@ -606,6 +620,7 @@ trashIcon.addEventListener('click', (e) => {
   e.stopPropagation()
   trashWin.hidden = false
   raise(trashWin)
+  reveal(trashWin)
 })
 document.getElementById('trash-close')!.addEventListener('click', () => (trashWin.hidden = true))
 document.getElementById('trash-empty')!.addEventListener('click', () => {
@@ -642,15 +657,29 @@ for (const icon of [folderIcon, trashIcon]) {
   const saved = iconPos[icon.id]
   if (saved && isWide()) placeIcon(icon, saved.x, saved.y)
   let grab = { x: 0, y: 0 }
+  // on a phone the icons keep their place in the page and are moved from there
+  let shift = { x: 0, y: 0 }
+  let home = { left: 0, top: 0 }
+  matchMedia('(min-width: 900px)').addEventListener('change', () => {
+    shift = { x: 0, y: 0 }
+    icon.style.translate = ''
+  })
   pressDrag(icon, {
     start: (e) => {
       const r = icon.getBoundingClientRect()
       grab = { x: e.clientX - r.left, y: e.clientY - r.top }
+      home = { left: r.left - shift.x, top: r.top - shift.y }
       icon.classList.add('is-selected')
     },
     move: (e) => {
-      if (!isWide()) return
       const d = desktop.getBoundingClientRect()
+      if (!isWide()) {
+        const x = Math.min(Math.max(e.clientX - grab.x, d.left), d.right - icon.offsetWidth)
+        const y = Math.min(Math.max(e.clientY - grab.y, d.top), d.bottom - icon.offsetHeight)
+        shift = { x: x - home.left, y: y - home.top }
+        icon.style.translate = `${shift.x}px ${shift.y}px`
+        return
+      }
       placeIcon(icon, e.clientX - d.left - grab.x, e.clientY - d.top - grab.y)
     },
     end: () => {
@@ -676,7 +705,9 @@ function newDemoFile() {
   const f: DemoFile = { id: `f${Date.now()}`, name, content: '' }
   files.push(f)
   saveFiles()
-  openAppWindow(f).editor.view.focus()
+  const w = openAppWindow(f)
+  w.editor.view.focus()
+  reveal(w.el)
 }
 
 const toast = document.getElementById('toast')!
