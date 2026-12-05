@@ -1,6 +1,6 @@
 # Just a txt
 
-Editor minimale per macOS che vive nella menu bar. Ogni finestra è un file `.txt` nella cartella `justatxt` (di default sulla Scrivania, modificabile dalla menu bar), scritto in Markdown standard:
+Editor minimale per macOS che vive nella menu bar. Ogni finestra è un file `.txt` nella cartella `justatxt` (al primo avvio l'app chiede dove crearla, proponendo iCloud Drive, Google Drive e Dropbox se presenti, così i file si sincronizzano tra più Mac; modificabile poi dalla menu bar), scritto in Markdown standard:
 
 ```
 # Gruppo

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" />
+    <title>Just a txt</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+    <link rel="stylesheet" href="./src/onboarding.css" />
+  </head>
+  <body class="onboarding">
+    <div class="ob-drag"></div>
+    <main class="ob">
+      <h1>Ciao <span id="ob-wave" class="ob-wave">👋</span></h1>
+      <h2 id="ob-question">Where do you want to save your files?</h2>
+      <div id="ob-options" class="ob-options" role="group" aria-labelledby="ob-question"></div>
+      <p id="ob-error" class="ob-error" role="alert" hidden></p>
+    </main>
+    <script type="module" src="./src/onboarding.ts"></script>
+  </body>
+</html>

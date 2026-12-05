@@ -1,0 +1,126 @@
+/* First-launch screen. Colours come from styles.css. */
+
+body.onboarding {
+  display: block;
+  height: auto;
+  user-select: none;
+  cursor: default;
+}
+
+html:has(body.onboarding) {
+  height: auto;
+}
+
+.ob-drag {
+  height: 36px;
+  -webkit-app-region: drag;
+}
+
+.ob {
+  padding: 8px 28px 26px;
+}
+
+.ob h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ob-wave {
+  display: inline-block;
+  transform-origin: 70% 80%;
+}
+
+/* a small double wave when the window appears */
+.ob-wave.is-waving {
+  animation: ob-wave 0.9s ease-in-out 1;
+}
+
+@keyframes ob-wave {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25%,
+  75% {
+    transform: rotate(14deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-wave.is-waving {
+    animation: none;
+  }
+}
+
+.ob h2 {
+  margin: 28px 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ob-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ob-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--faint);
+  border-radius: 10px;
+  background: var(--faint);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.ob-option:hover:not(:disabled),
+.ob-option:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.ob-option:active:not(:disabled) {
+  background: var(--selection);
+}
+
+.ob-option:disabled {
+  opacity: 0.5;
+}
+
+.ob-option svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.ob-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.ob-option-detail {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ob-option-label {
+  font-weight: 600;
+}
+
+.ob-error {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+  user-select: text;
+}

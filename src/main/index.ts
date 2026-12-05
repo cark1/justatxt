@@ -2,6 +2,7 @@ import { app, Menu } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 import { ensureDir, loadSettings } from './files'
+import { focusOnboarding, runOnboarding } from './onboarding'
 import { createTray } from './tray'
 import {
   hasVisibleWindows,
@@ -14,7 +15,18 @@ import {
 } from './windows'
 
 // The visible name is "Just a txt", but keep settings/session where they have always been.
-app.setPath('userData', path.join(app.getPath('appData'), 'justatxt'))
+// In dev, JUSTATXT_USER_DATA points at a scratch folder so a first launch can be tried safely.
+const devUserData = app.isPackaged ? undefined : process.env.JUSTATXT_USER_DATA
+app.setPath('userData', devUserData || path.join(app.getPath('appData'), 'justatxt'))
+
+/** False until startup (including the first-launch folder question) is over. */
+let started = false
+
+/** Launching the app again: open a window, or bring the first-launch question back to the front. */
+function reopen(): void {
+  if (!started) focusOnboarding()
+  else if (!hasVisibleWindows()) void newFile()
+}
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -66,17 +78,12 @@ app.on('window-all-closed', () => {
   // Menu bar app: stay alive.
 })
 
-app.on('second-instance', () => {
-  if (!hasVisibleWindows()) void newFile()
-})
-
-app.on('activate', () => {
-  if (!hasVisibleWindows()) void newFile()
-})
+app.on('second-instance', reopen)
+app.on('activate', reopen)
 
 app.whenReady().then(async () => {
   app.dock?.hide()
-  await loadSettings()
+  const firstRun = !(await loadSettings()) && (await runOnboarding())
   await ensureDir()
   appMenu()
   setupIpc()
@@ -85,5 +92,8 @@ app.whenReady().then(async () => {
   createTray()
   await startWatcher()
   await restoreSession()
+  started = true
+  // Right after choosing a folder, show something: there is no session to restore yet.
+  if (firstRun && !hasVisibleWindows()) await newFile()
   void initLoginItem()
 })

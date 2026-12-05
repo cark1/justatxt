@@ -1,4 +1,4 @@
-import { app, dialog, Menu, nativeImage, shell, Tray, type MenuItemConstructorOptions } from 'electron'
+import { app, dialog, Menu, nativeImage, shell, Tray, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import os from 'os'
 import path from 'path'
 import { dataDir, dataDirFor, listFiles } from './files'
@@ -28,17 +28,24 @@ function loginEnabled(): boolean {
 
 const pretty = (p: string) => (p.startsWith(os.homedir()) ? '~' + p.slice(os.homedir().length) : p)
 
-async function chooseFolder(): Promise<void> {
+/** Asks for the folder that will contain "justatxt" (as a sheet on `parent`, if given); null when cancelled. */
+export async function pickFolder(defaultPath: string, parent?: BrowserWindow): Promise<string | null> {
   app.focus({ steal: true })
-  const r = await dialog.showOpenDialog({
+  const options: Electron.OpenDialogOptions = {
     title: 'Where should the justatxt folder go?',
     message: 'Choose where to create the justatxt folder',
     buttonLabel: 'Use this folder',
-    defaultPath: path.dirname(dataDir()),
+    defaultPath,
     properties: ['openDirectory', 'createDirectory']
-  })
-  if (r.canceled || !r.filePaths[0]) return
-  const target = dataDirFor(r.filePaths[0])
+  }
+  const r = await (parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options))
+  return r.canceled || !r.filePaths[0] ? null : r.filePaths[0]
+}
+
+async function chooseFolder(): Promise<void> {
+  const picked = await pickFolder(path.dirname(dataDir()))
+  if (!picked) return
+  const target = dataDirFor(picked)
   if (target === dataDir()) return
   const count = (await listFiles().catch(() => [])).length
   let move = false

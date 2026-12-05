@@ -11,11 +11,13 @@ export function dataDir(): string {
   return customDir ?? path.join(app.getPath('desktop'), 'justatxt')
 }
 
-export async function loadSettings(): Promise<void> {
+/** Returns whether a data folder has been chosen; false means this is a first launch. */
+export async function loadSettings(): Promise<boolean> {
   try {
     const s = JSON.parse(await fs.readFile(settingsFile(), 'utf8'))
     if (typeof s.dataDir === 'string' && s.dataDir) customDir = s.dataDir
   } catch {}
+  return customDir !== null
 }
 
 /** The folder the user picked becomes the parent of "justatxt" (unless it already is a "justatxt" folder). */
